@@ -2,11 +2,11 @@
 __pycache__/
 *.pyc
 build/
+build-*/
+/out/
+.vs/
+CMakeUserPresets.json
 data/
 runs/
 *.pt
-c/mondrian
-c/test_mondrian
-c/latency_test
-c/lock_test
-c/rekey_test
+/.github/workflows/build.yml

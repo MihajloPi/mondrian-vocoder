@@ -172,4 +172,3 @@ and 4 ms. This test stops at -2 dB; the one above goes lower, where RADE V2 does
 
 - Measurements on the air.
 - Listening tests.
-- Windows and Linux apps. The library itself is plain C.

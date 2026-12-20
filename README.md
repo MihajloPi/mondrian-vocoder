@@ -2,7 +2,7 @@
 
 <p align="center"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-d3261d?style=flat-square&labelColor=14130f"> <img alt="Plain C99" src="https://img.shields.io/badge/plain-C99-1c4a9c?style=flat-square&labelColor=14130f"> <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-f2c61b?style=flat-square&labelColor=14130f"> <img alt="Version 0.2" src="https://img.shields.io/badge/version-0.2-cdc9be?style=flat-square&labelColor=14130f"></p>
 
-<p align="center"><b><a href="https://ibelinp.github.io/mondrian-vocoder-demo/">Listen</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/ibelinp/mondrian-vocoder-demo/releases/latest">Mac app</a></b> &nbsp;·&nbsp; <b><a href="docs/using_mondrian.md">Use it in your program</a></b> &nbsp;·&nbsp; <b><a href="docs/waveform.md">The signal</a></b> &nbsp;·&nbsp; <b><a href="docs/results.md">Results</a></b></p>
+<p align="center"><b><a href="https://ibelinp.github.io/mondrian-vocoder-demo/">Listen</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/ibelinp/mondrian-vocoder-demo/releases/latest">Mac app</a></b> &nbsp;·&nbsp; <b><a href="docs/desktop.md">Desktop app</a></b> &nbsp;·&nbsp; <b><a href="docs/getting_started.md">Get started</a></b> &nbsp;·&nbsp; <b><a href="docs/library.md">Use it in your program</a></b> &nbsp;·&nbsp; <b><a href="docs/waveform.md">The signal</a></b> &nbsp;·&nbsp; <b><a href="docs/results.md">Results</a></b></p>
 
 <p align="center"><b>M</b>ulticarrier <b>O</b>FDM <b>N</b>eural <b>D</b>igital <b>R</b>adio with an <b>I</b>ntegrated <b>A</b>utoencoder <b>N</b>etwork</p>
 
@@ -164,7 +164,7 @@ tens of milliseconds; a mobile phone call is commonly 150 to 300 ms.
 The receiver looks for a new signal every 60 ms in windows of 0.24, 0.48
 and 0.96 seconds. A signal down to about -3 dB SNR is caught by the shortest
 window, 0.2 s after it appears; weaker ones take up to a second. About the
-first 0.12 s of speech in a transmission is not reproduced. `c/lock_test`
+first 0.12 s of speech in a transmission is not reproduced. `lock_test`
 measures lock time, whether the frequency was right, and false locks before
 and after a transmission.
 
@@ -173,7 +173,7 @@ second later, which corrects the frequency if fading paths misled the first
 estimate. While locked, the receiver also keeps looking for a strong signal
 with different frame timing: if a transmission is cut off without its end
 marker and another starts straight away, it moves to the new one in about
-0.4 s (worst seen 1 s). `c/rekey_test` measures that.
+0.4 s (worst seen 1 s). `rekey_test` measures that.
 
 ## Use it
 
@@ -192,21 +192,33 @@ n = mondrian_rx(m, modem, count, speech);           /* 0 while there is no signa
 mondrian_rx_status(m, &status);                     /* lock, SNR, tuning, callsign */
 ```
 
-Compile `c/mondrian.c` with `-O3 -ffast-math` and link the maths library. See
-[docs/using_mondrian.md](docs/using_mondrian.md) for buffers, threads and connecting a radio.
+With CMake, `add_subdirectory` this repository and link `mondrian::mondrian`. Without it,
+compile `c/mondrian.c` with `-O3 -ffast-math` and link the maths library. See
+[docs/library.md](docs/library.md) for the whole API, buffers, threads and examples in C, C++
+and Python, and [docs/on_the_air.md](docs/on_the_air.md) for connecting a radio.
 
 This is version 0.2. The weights are now 8-bit, 15 MB instead of 60, and it works with version
 0.1. Both ends need the same model, and a later version may change the signal or the model so
 that it no longer works with this one.
 
-On WAV files, from the command line:
+Build everything with CMake 3.16 or later and any C99 compiler (GCC, Clang, MSVC):
 
 ```sh
-make -C c
-make -C c check
-c/mondrian tx weights/mondrian.bin example/speech.wav onair.wav W1AW FN31
-c/mondrian rx weights/mondrian.bin onair.wav out.wav
+cmake -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release
 ```
+
+The programs land in `build/bin` (`build/bin/Release` with Visual Studio). On WAV files, from
+the command line:
+
+```sh
+build/bin/mondrian tx weights/mondrian.bin example/speech.wav onair.wav W1AW FN31
+build/bin/mondrian rx weights/mondrian.bin onair.wav out.wav
+```
+
+`-DMONDRIAN_BUILD_APP=OFF` builds only the library and the command-line programs, with
+nothing downloaded.
 
 Sending and receiving together take about 8% of one core of an Apple M5 Max, and 67 MB of
 memory.
@@ -216,16 +228,34 @@ memory.
 The [listening page](https://ibelinp.github.io/mondrian-vocoder-demo/) has samples and a ready-made
 Mac app that sends your own voice through a simulated HF link.
 
+## Desktop app
+
+`mondrian-desktop` (`Mondrian.app` on macOS) runs on Windows, macOS and Linux and is built
+with the rest. It has two modes:
+
+- **Radio:** your microphone goes to the radio's sound card, and the radio's sound card goes to
+  your speaker. Push to talk is a button or the space bar, and can key the radio through a
+  serial port's RTS or DTR line.
+- **Simulator:** your voice, or a sound file, goes through the transmitter, a simulated HF
+  channel (noise, two-path fading, tuning error) and the receiver.
+
+Its windows (waterfall, constellation, carrier SNR, channel impulse response, acquisition,
+slow data, stations heard) can be docked, tabbed and rearranged. See
+[docs/desktop.md](docs/desktop.md).
+
 <details>
 <summary><b>What is in this repository</b></summary>
 
 | Path | What |
 |---|---|
 | `c/` | the library (`mondrian.h`, `mondrian.c`, `rx.inc`), a command-line tool, tests, a simulated HF channel |
+| `app/` | the desktop app: Dear ImGui (docking branch) on GLFW and OpenGL, audio through miniaudio |
+| `CMakeLists.txt`, `cmake/` | the build, and its tests |
 | `weights/mondrian.bin` | the trained networks, 8-bit (15 MB); the 32-bit original is with the [release](https://github.com/ibelinp/mondrian-vocoder/releases/latest) |
 | `example/` | a speech file to try |
-| `docs/` | the signal, the results, and how to use the library |
+| `docs/` | the documentation: [start here](docs/README.md) |
 | `mondrian/` | the radio signal and its receiver in Python (NumPy and PyTorch), as a reference; the speech networks are only in the C |
+| `examples/` | using the library from C and from Python |
 | `tools/` | `latency.py` measures the delay of the C library |
 
 The Mac app's source, the PyTorch networks and the code that trained them are not included.

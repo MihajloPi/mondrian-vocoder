@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Mondrian
+Comment=Neural digital voice for HF radio
+Exec=mondrian-desktop
+Terminal=false
+Categories=AudioVideo;Audio;HamRadio;

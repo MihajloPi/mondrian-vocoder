@@ -1,12 +1,23 @@
 #!/usr/bin/env python3
-"""Streaming latency of the C library, measured. Runs c/latency_test on a
+"""Streaming latency of the C library, measured. Runs latency_test on a
 speech file and reports the delay from a sound going into the transmitter to
 the same sound coming out of the receiver, with nothing in between.
-usage: tools/latency.py WEIGHTS.bin speech16k.wav [BLOCK ...]"""
+usage: tools/latency.py WEIGHTS.bin speech16k.wav [BLOCK ...]
+Looks for latency_test in build/bin (cmake -B build), or set MONDRIAN_BIN to its folder."""
 import os, subprocess, sys, tempfile, wave
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def latency_test():
+    exe = "latency_test.exe" if os.name == "nt" else "latency_test"
+    dirs = [os.environ.get("MONDRIAN_BIN", ""), os.path.join(HERE, "../build/bin"),
+            os.path.join(HERE, "../build/bin/Release")]
+    for d in dirs:
+        if d and os.path.isfile(os.path.join(d, exe)):
+            return os.path.join(d, exe)
+    sys.exit("latency_test not found: build with cmake -B build && cmake --build build, or set MONDRIAN_BIN")
 
 
 def envelope(x, hop=16):
@@ -37,7 +48,7 @@ def main():
     tmp = tempfile.mkdtemp()
     x.tofile(os.path.join(tmp, "in.raw"))
     for block in blocks:
-        subprocess.check_call([os.path.join(HERE, "../c/latency_test"), weights, os.path.join(tmp, "in.raw"),
+        subprocess.check_call([latency_test(), weights, os.path.join(tmp, "in.raw"),
                                str(block), os.path.join(tmp, "out.raw"), os.path.join(tmp, "counts.txt")])
         y = np.fromfile(os.path.join(tmp, "out.raw"), np.float32)
         cnt = np.loadtxt(os.path.join(tmp, "counts.txt"), dtype=np.int64)
