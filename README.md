@@ -359,7 +359,8 @@ ionosphere is still to be shown.
 
 ## Escher, its sister for VHF and UHF
 
-[Escher](https://github.com/ibelinp/escher-vocoder) does the same for FM radios.
+[**Escher**](https://github.com/ibelinp/escher-vocoder) is based on Mondrian and does the same for FM radios: one
+carrier of constant strength instead of 47 carriers. [Hear Escher](https://ibelinp.github.io/escher-vocoder-demo/).
 
 ## License
 
