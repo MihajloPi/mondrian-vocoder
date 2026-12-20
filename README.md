@@ -1,0 +1,345 @@
+<p align="center"><a href="https://ibelinp.github.io/mondrian-vocoder-demo/"><img src="docs/banner.png" alt="Mondrian: neural digital voice for HF radio"></a></p>
+
+<p align="center"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-d3261d?style=flat-square&labelColor=14130f"> <img alt="Plain C99" src="https://img.shields.io/badge/plain-C99-1c4a9c?style=flat-square&labelColor=14130f"> <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-f2c61b?style=flat-square&labelColor=14130f"> <img alt="Version 0.2" src="https://img.shields.io/badge/version-0.2-cdc9be?style=flat-square&labelColor=14130f"></p>
+
+<p align="center"><b><a href="https://ibelinp.github.io/mondrian-vocoder-demo/">Listen</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/ibelinp/mondrian-vocoder-demo/releases/latest">Mac app</a></b> &nbsp;·&nbsp; <b><a href="docs/using_mondrian.md">Use it in your program</a></b> &nbsp;·&nbsp; <b><a href="docs/waveform.md">The signal</a></b> &nbsp;·&nbsp; <b><a href="docs/results.md">Results</a></b></p>
+
+<p align="center"><b>M</b>ulticarrier <b>O</b>FDM <b>N</b>eural <b>D</b>igital <b>R</b>adio with an <b>I</b>ntegrated <b>A</b>utoencoder <b>N</b>etwork</p>
+
+<p align="center">by Pieter Ibelings</p>
+
+Your voice goes through an ordinary SSB transmitter as a 2.4 kHz wide signal, and comes
+back as clear 16 kHz speech at signal levels where SSB is mostly noise.
+
+<a href="https://ibelinp.github.io/mondrian-vocoder-demo/"><img src="docs/demo.png" alt="Spectrograms of the original, ordinary SSB and Mondrian"></a>
+
+<p align="center"><i>The same sentence: the original, over SSB, over Mondrian. Click to hear it.</i></p>
+
+> [!NOTE]
+> Version 0.2. The measurements on this page come from a simulated HF channel, and there has
+> been no formal listening test.
+
+## Why it is different
+
+| | |
+|---|---|
+| **No robot voice** | voiced speech is built from harmonics at exact multiples of the pitch, plus breath noise |
+| **Fades gracefully** | the voice gets rougher little by little instead of cutting out all at once |
+| **Tunes itself** | finds a signal up to about 200 Hz off tune, in about 0.2 s |
+| **Says who is talking** | callsign and grid locator are sent along with the voice |
+| **Any SSB radio** | plain audio in and out, 350 to 2650 Hz |
+| **Short delay** | 330 ms from mouth to ear, plus the radio and sound card |
+| **Light** | about 8% of one core of an Apple M5 Max for both directions, 67 MB of memory |
+
+## How good is it?
+
+![Speech quality against signal strength](docs/quality.png)
+
+Higher is better. Mean of 10 speakers, simulated. SSB has the same peak power as Mondrian,
+FreeDV RADE the same average power. Mondrian uses a wider signal than RADE. On the weakest
+signals in moderate fading RADE V2 scores better. All the numbers, and what they do not
+say, are in [docs/results.md](docs/results.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+    A([Your voice]) --> B[Encoder<br>4.1 M weights] --> C[OFDM<br>47 carriers] --> D{{SSB radio<br>and the ionosphere}} --> E[Receiver<br>sync, equalizer] --> F[Decoder<br>11 M weights] --> G([Your voice again])
+    style A fill:#f2c61b,stroke:#14130f,color:#14130f
+    style G fill:#f2c61b,stroke:#14130f,color:#14130f
+    style B fill:#1c4a9c,stroke:#14130f,color:#ffffff
+    style F fill:#1c4a9c,stroke:#14130f,color:#ffffff
+    style C fill:#f3efe4,stroke:#14130f,color:#14130f
+    style E fill:#f3efe4,stroke:#14130f,color:#14130f
+    style D fill:#d3261d,stroke:#14130f,color:#ffffff
+```
+
+There is no bitstream and no conventional speech codec. The encoder turns every 30 ms of
+speech into 44 complex numbers, which go straight onto the carriers as amplitude and
+phase. The decoder turns what is received back into speech. Both were trained together
+through a simulated HF channel, so they learned what is worth sending and how to protect it.
+
+- **The networks see audio, not vocoder parameters.** The encoder reads the speech
+  spectrum and the decoder writes one, so there is no separate vocoder.
+- **Voiced speech is built from harmonics.** The decoder works out the pitch from what
+  it receives, shapes partials at exact multiples of it, and adds noise.
+- **The decoder is told how good each carrier is,** so a notch from multipath counts as
+  missing, not as wrong.
+
+## How the robot voice went away
+
+Up to step 94,000 the decoder produced the whole spectrum, magnitude and
+phase, on its own. It scored below RADE (PESQ 1.62 clean) and sounded
+hoarse: the pitch harmonics above about 1.5 kHz were smeared. Measuring the
+pitch of its output against the original speech showed a median error of
+35 cents. The encoder was not sending pitch precisely, because the training
+loss barely rewarded it, so no decoder could have put the upper harmonics
+in the right place.
+
+Two changes fixed that:
+
+1. **The decoder has to state the pitch and whether the frame is voiced,**
+   and is scored on both against a reference pitch tracker during training.
+   That pushes the encoder to send pitch accurately.
+2. **Voiced frames are built as harmonics plus noise.** A source with
+   partials at exact multiples of the pitch is shaped by the decoder, and
+   the decoder's own free-running output is limited to noise in those
+   frames. Unvoiced frames are made as before.
+
+Validation speech, clean channel, same clips:
+
+| | Original speech | Step 94,000 | Step 152,000 |
+|---|---|---|---|
+| Partials above the gaps between them, 1 to 3 kHz | 9.1 dB | 4.8 dB | 9.6 dB |
+| Pitch of the output against the original, median error | | 35.5 cents | 10.3 cents |
+| Output frames within 10 cents | | 17% | 49% |
+| PESQ-WB, clean (the eight comparison clips) | | 1.62 | 2.03 |
+
+Those steps were partway through. The published model is from step 350,000: the pitch error is
+down to 8.8 cents and the PESQ up to 2.21.
+
+## Side by side with RADE
+
+The same six seconds of speech through Mondrian and FreeDV RADE V2, on a clean channel and at
+10 dB SNR with two fading paths (1 Hz, 2 ms, "mpp10"):
+
+![Spectrograms of the original, Mondrian and RADE V2](docs/spectrogram.png)
+
+The systems have different delays, so the rows are not
+lined up in time. Things to look for: the fine horizontal lines below 4 kHz
+are the harmonics of the voice, and the dark band near 5 kHz is a gap in
+this talker's original recording that a faithful system should keep.
+
+## The signal
+
+| | |
+|---|---|
+| Carriers | 47, spaced 50 Hz, 350 to 2650 Hz |
+| Symbol | 20 ms + 4 ms cyclic prefix |
+| Frame | 1 pilot symbol + 4 data symbols = 120 ms |
+| Voice | 44 carriers per data symbol, for 30 ms of speech |
+| Slow data | 3 carriers per data symbol, 25 bit/s: callsign and grid every 4.8 s |
+| Occupied bandwidth | 2.32 kHz for 99% of the power, 2.58 kHz at -26 dB |
+| Peak-to-average power | 3.2 dB |
+
+![Frame structure](docs/frame.png)
+
+![Transmit spectrum](docs/spectrum.png)
+
+Peaks are shaved off before sending. They end up about 3 dB above the average, so the transmitter
+puts out about half its peak power on average, where plain OFDM manages far less:
+
+![Peak-to-average power](docs/papr.png)
+
+The alternating pilot chirps let the receiver tell a tuning error from a
+timing error: a frequency offset moves the two correlation peaks in opposite
+directions. Acquisition needs no manual tuning within about +-200 Hz. The full specification is in [docs/waveform.md](docs/waveform.md).
+
+## Inside the receiver
+
+![Receiver scope](docs/constellation.png)
+
+![Modem performance](docs/modem.png)
+
+**Station ID.** 43 information bits (28-bit callsign, 15-bit grid locator), an 11-bit CRC, a
+rate 1/2 constraint length 7 tail-biting convolutional code, a 12-bit sync
+word, interleaved over 120 channel bits. The receiver adds up soft bits from
+every repeat. In simulation the ID decodes from the first block (4.8 s) down
+to -3 dB SNR and within 10 to 15 s at -6 dB.
+
+**Delay.** Measured on the C library, the transmitter feeding the receiver directly:
+
+| | |
+|---|---|
+| Codec and modem, mouth to ear | 330 ms |
+| of which the model's own delay | 120 ms |
+| Time for a receiver to lock onto a signal that appears in noise | 0.2 s |
+| First speech out after the signal appears | 0.4 s |
+
+The rest of the 330 ms is framing: speech is sent in 120 ms frames, and the
+receiver decodes and hands over a whole frame at a time. Sound cards and the
+radio's own filters come on top, typically 50 to 100 ms. Analog SSB is a few
+tens of milliseconds; a mobile phone call is commonly 150 to 300 ms.
+
+The receiver looks for a new signal every 60 ms in windows of 0.24, 0.48
+and 0.96 seconds. A signal down to about -3 dB SNR is caught by the shortest
+window, 0.2 s after it appears; weaker ones take up to a second. About the
+first 0.12 s of speech in a transmission is not reproduced. `c/lock_test`
+measures lock time, whether the frequency was right, and false locks before
+and after a transmission.
+
+A lock from the shortest window is checked against the long window about a
+second later, which corrects the frequency if fading paths misled the first
+estimate. While locked, the receiver also keeps looking for a strong signal
+with different frame timing: if a transmission is cut off without its end
+marker and another starts straight away, it moves to the new one in about
+0.4 s (worst seen 1 s). `c/rekey_test` measures that.
+
+## Use it
+
+```c
+#include "mondrian.h"
+
+mondrian_t *m = mondrian_open("weights/mondrian.bin");
+
+/* transmit: 16 kHz speech in, 8 kHz audio for the radio out */
+mondrian_tx_set_id(m, "W1AW", "FN31");
+n = mondrian_tx(m, speech, count, modem);
+n = mondrian_tx_end(m, modem);                      /* when you stop talking */
+
+/* receive: 8 kHz audio from the radio in, 16 kHz speech out */
+n = mondrian_rx(m, modem, count, speech);           /* 0 while there is no signal */
+mondrian_rx_status(m, &status);                     /* lock, SNR, tuning, callsign */
+```
+
+Compile `c/mondrian.c` with `-O3 -ffast-math` and link the maths library. See
+[docs/using_mondrian.md](docs/using_mondrian.md) for buffers, threads and connecting a radio.
+
+This is version 0.2. The weights are now 8-bit, 15 MB instead of 60, and it works with version
+0.1. Both ends need the same model, and a later version may change the signal or the model so
+that it no longer works with this one.
+
+On WAV files, from the command line:
+
+```sh
+make -C c
+make -C c check
+c/mondrian tx weights/mondrian.bin example/speech.wav onair.wav W1AW FN31
+c/mondrian rx weights/mondrian.bin onair.wav out.wav
+```
+
+Sending and receiving together take about 8% of one core of an Apple M5 Max, and 67 MB of
+memory.
+
+## Hear it first
+
+The [listening page](https://ibelinp.github.io/mondrian-vocoder-demo/) has samples and a ready-made
+Mac app that sends your own voice through a simulated HF link.
+
+<details>
+<summary><b>What is in this repository</b></summary>
+
+| Path | What |
+|---|---|
+| `c/` | the library (`mondrian.h`, `mondrian.c`, `rx.inc`), a command-line tool, tests, a simulated HF channel |
+| `weights/mondrian.bin` | the trained networks, 8-bit (15 MB); the 32-bit original is with the [release](https://github.com/ibelinp/mondrian-vocoder/releases/latest) |
+| `example/` | a speech file to try |
+| `docs/` | the signal, the results, and how to use the library |
+| `mondrian/` | the radio signal and its receiver in Python (NumPy and PyTorch), as a reference; the speech networks are only in the C |
+| `tools/` | `latency.py` measures the delay of the C library |
+
+The Mac app's source, the PyTorch networks and the code that trained them are not included.
+
+</details>
+
+## Credits
+
+Mondrian combines published ideas. None of them are ours; the code and the
+trained model are. It was written by Pieter Ibelings (N4IP) with Claude.
+
+Sending speech as learned continuous values, with no bitstream, was brought to HF voice by
+David Rowe (VK5DGR) and Jean-Marc Valin with the Radio Autoencoder, on the air in FreeDV
+since 2024. Mondrian exists because RADE showed it works.
+
+<details>
+<summary><b>All the sources</b></summary>
+
+**The approach.** Sending speech as learned continuous values on the
+carriers, with no bitstream, was brought to HF voice by David Rowe (VK5DGR)
+and Jean-Marc Valin with the Radio Autoencoder, on the air in FreeDV since
+2024. Mondrian exists because RADE showed it works.
+
+- D. Rowe and J.-M. Valin, "RADE: A Neural Codec for Transmitting Speech over
+  HF Radio Channels", arXiv:2505.06671, 2025.
+- E. Bourtsoulatze, D. Burth Kurka and D. Gündüz, "Deep Joint Source-Channel
+  Coding for Wireless Image Transmission", IEEE Trans. Cognitive
+  Communications and Networking, 5(3), 2019. Continuous channel symbols from
+  a network trained through the channel, and graceful degradation.
+- T. O'Shea and J. Hoydis, "An Introduction to Deep Learning for the Physical
+  Layer", IEEE Trans. Cognitive Communications and Networking, 3(4), 2017.
+  The link as one autoencoder.
+- T. J. Goblick, "Theoretical limitations on the transmission of data from
+  analog sources", IEEE Trans. Information Theory, 11(4), 1965, building on
+  C. E. Shannon, 1948. Why analog values on the channel can be the right
+  answer.
+
+**The waveform.** OFDM (R. W. Chang, 1966; S. B. Weinstein and P. M. Ebert,
+1971). The pilots are chirp sequences of the Zadoff-Chu family (D. C. Chu,
+1972). The callsign packing is the 28-bit scheme used by FT8 (J. Taylor,
+S. Franke and W. Somerville).
+
+**The network.** ConvNeXt blocks (Z. Liu et al., 2022). The decoder's
+inverse-STFT output follows Vocos (H. Siuzdak, 2023). Its voiced frames build
+harmonics from the pitch and add noise, the sinusoidal and harmonic plus
+noise models of speech (R. McAulay and T. Quatieri, 1986; X. Serra and
+J. Smith, 1990) in the differentiable form of DDSP (J. Engel et al., 2020).
+Training uses HiFi-GAN style discriminators (J. Kong et al., 2020).
+
+**The data.** The model is trained on three public speech collections, all
+CC BY 4.0: LibriSpeech (V. Panayotov et al., 2015), the CSTR VCTK Corpus
+0.92 (J. Yamagishi, C. Veaux and K. MacDonald, University of Edinburgh,
+2019) and FLEURS (A. Conneau et al., 2022). The recordings were converted to
+16 kHz, selected, and in part altered with simulated microphones, rooms,
+speech processors and noise.
+
+</details>
+
+## A short history
+
+**Analog was already "no bits".** An SSB transmitter puts the speech
+waveform straight on the air. Noise on the channel becomes noise in the
+loudspeaker, a little or a lot, and the operator's ear does the rest. That
+gradual failure is why SSB is still the reference for weak-signal voice.
+
+**Why digital took the other road.** Shannon (1948) proved that nothing is
+lost by first compressing a source to bits and then protecting the bits,
+which let the two problems be solved separately and gave us vocoders and
+error-correcting codes. The proof assumes unlimited delay and a channel you
+know in advance. HF voice has neither, and the practical result is the
+cliff: a digital voice mode is perfect until the code fails and then gives
+nothing. Goblick (1965) had already shown the other side: for a Gaussian
+source on a Gaussian channel, sending the plain analog value is exactly
+optimal, with no coding at all. For decades that stayed a textbook case,
+because nobody knew how to design such a mapping for a real source like
+speech.
+
+**Learning the mapping.** O'Shea and Hoydis (2017) proposed training a
+transmitter and a receiver together as one neural network with the channel
+in the middle. Farsad, Rao and Goldsmith (2018) did it for text, and
+Bourtsoulatze, Kurka and Gündüz (2019) for images: pixels in, continuous
+channel symbols out, trained through a simulated noisy channel. It beat
+JPEG plus an ideal channel code at low SNR, and it degraded smoothly where
+the digital scheme fell off the cliff. Speech versions followed (Weng and
+Qin, 2021), aimed at cellular links.
+
+**HF voice.** In parallel, neural vocoders had made low-rate speech sound
+natural: WaveNet (2016), LPCNet (Valin and Skoglund, 2019), FARGAN (Valin
+et al., 2024). David Rowe, who wrote Codec 2 and FreeDV, put the two
+together for amateur radio. RADE's encoder takes vocoder features and
+produces continuous symbols for OFDM carriers, the decoder returns the
+features, and FARGAN turns them back into sound. It went on the air in
+FreeDV in 2024 and was the first system of this kind in regular use on HF,
+with a peak-to-average power ratio under 1 dB in the published version.
+RADE V2, in beta test, narrows the signal to 820 Hz (3.5 dB peak-to-average).
+
+**Where Mondrian sits.** Same principle, different split. There is no
+separate vocoder: the encoder sees the speech spectrum directly and the
+decoder produces 16 kHz audio directly, so the link decides for itself what
+about the sound is worth sending. The decoder is told nothing about speech
+except one thing, that voiced sounds are harmonics of a pitch, which it
+gets from a pitch-driven source as in the sinusoidal models of the 1980s.
+The waveform is wider (2.4 kHz against about 1.5 kHz for RADE V1 and
+820 Hz for V2) with chirp pilots,
+which buys carriers and delay resolution at the cost of a higher
+peak-to-average ratio (3 dB). Whether those choices are better on a real
+ionosphere is still to be shown.
+
+## Escher, its sister for VHF and UHF
+
+[Escher](https://github.com/ibelinp/escher-vocoder) does the same for FM radios.
+
+## License
+
+The code and the weights are MIT, see [LICENSE](LICENSE). The voice recordings in
+`example` and `c/testdata` are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
+who made them and what was changed is in [example](example/README.md).
