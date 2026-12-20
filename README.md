@@ -10,6 +10,8 @@
 
 Your voice goes through an ordinary SSB transmitter as a 2.4 kHz wide signal, and comes
 back as clear 16 kHz speech at signal levels where SSB is mostly noise.
+It is made to sound like the person talking, without the robotic, buzzy sound common in
+digital vocoders.
 
 <a href="https://ibelinp.github.io/mondrian-vocoder-demo/"><img src="docs/demo.png" alt="Spectrograms of the original, ordinary SSB and Mondrian"></a>
 
