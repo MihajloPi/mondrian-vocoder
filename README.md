@@ -1,6 +1,6 @@
 <p align="center"><a href="https://ibelinp.github.io/mondrian-vocoder-demo/"><img src="docs/banner.png" alt="Mondrian: neural digital voice for HF radio"></a></p>
 
-<p align="center"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-d3261d?style=flat-square&labelColor=14130f"> <img alt="Plain C99" src="https://img.shields.io/badge/plain-C99-1c4a9c?style=flat-square&labelColor=14130f"> <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-f2c61b?style=flat-square&labelColor=14130f"> <img alt="Version 0.2" src="https://img.shields.io/badge/version-0.2-cdc9be?style=flat-square&labelColor=14130f"></p>
+<p align="center"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-d3261d?style=flat-square&labelColor=14130f"> <img alt="Plain C99" src="https://img.shields.io/badge/plain-C99-1c4a9c?style=flat-square&labelColor=14130f"> <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-f2c61b?style=flat-square&labelColor=14130f"> <img alt="Mondrian v1.0" src="https://img.shields.io/badge/Mondrian-v1.0-cdc9be?style=flat-square&labelColor=14130f"></p>
 
 <p align="center"><b><a href="https://ibelinp.github.io/mondrian-vocoder-demo/">Listen</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/ibelinp/mondrian-vocoder-demo/releases/latest">Mac app</a></b> &nbsp;·&nbsp; <b><a href="docs/using_mondrian.md">Use it in your program</a></b> &nbsp;·&nbsp; <b><a href="docs/waveform.md">The signal</a></b> &nbsp;·&nbsp; <b><a href="docs/results.md">Results</a></b></p>
 
@@ -16,7 +16,7 @@ back as clear 16 kHz speech at signal levels where SSB is mostly noise.
 <p align="center"><i>The same sentence: the original, over SSB, over Mondrian. Click to hear it.</i></p>
 
 > [!NOTE]
-> Version 0.2. The measurements on this page come from a simulated HF channel, and there has
+> Mondrian v1.0, library 0.2. The measurements on this page come from a simulated HF channel, and there has
 > been no formal listening test.
 
 ## Why it is different
@@ -209,7 +209,7 @@ memory.
 
 ## Weights and compatibility
 
-**Current: Mondrian 1, weights 1.0**
+**Current: Mondrian v1.0** (signal Mondrian 1, weights 1.0)
 
 | Signal | Weights | Date | File | Works with |
 |---|---|---|---|---|
