@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16...4.1)
+cmake_minimum_required(VERSION 3.20...4.1)
 
 # std::filesystem in the app needs macOS 10.15.
 if(NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
@@ -141,36 +141,115 @@ if(MONDRIAN_BUILD_APP)
 endif()
 
 # -------------------------------------------------------------------- install
+# Components, so the Windows installer can offer them separately:
+#   runtime  the model and the documentation (always installed)
+#   app      the desktop app (app/CMakeLists.txt)
+#   tools    the command-line tool
+#   dev      header and libraries, for your own programs
 include(GNUInstallDirs)
-install(TARGETS mondrian ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(TARGETS mondrian ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT dev)
 if(MONDRIAN_SHARED)
   install(TARGETS mondrian_shared
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT dev
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT dev
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT dev)
 endif()
-install(FILES c/mondrian.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES c/mondrian.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT dev)
 if(MONDRIAN_BUILD_TOOLS)
-  install(TARGETS mondrian_cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+  install(TARGETS mondrian_cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT tools)
 endif()
 # The weights: beside the programs on Windows, in share/ on Linux, inside the
 # app bundle on macOS (see app/), or in share/ when there is no app.
 if(WIN32)
-  install(FILES "${MONDRIAN_WEIGHTS}" DESTINATION ${CMAKE_INSTALL_BINDIR})
+  install(FILES "${MONDRIAN_WEIGHTS}" DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT runtime)
 elseif(NOT APPLE OR NOT MONDRIAN_BUILD_APP)
-  install(FILES "${MONDRIAN_WEIGHTS}" DESTINATION ${CMAKE_INSTALL_DATADIR}/mondrian)
+  install(FILES "${MONDRIAN_WEIGHTS}" DESTINATION ${CMAKE_INSTALL_DATADIR}/mondrian COMPONENT runtime)
 endif()
-install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
+install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR} COMPONENT runtime)
+install(DIRECTORY docs/ DESTINATION ${CMAKE_INSTALL_DOCDIR}/docs COMPONENT runtime)
+
+# Programs built with MinGW GCC need its runtime DLLs unless linked statically.
+if(MINGW AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
+  if(TARGET mondrian_cli)
+    target_link_options(mondrian_cli PRIVATE -static)
+  endif()
+endif()
+# Programs built with Visual C++ need its runtime DLLs: ship them alongside.
+if(MSVC)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_COMPONENT runtime)
+  include(InstallRequiredSystemLibraries)
+endif()
 
 if(MONDRIAN_TOP_LEVEL)
   set(CPACK_PACKAGE_NAME "mondrian")
   set(CPACK_PACKAGE_VENDOR "Mondrian")
   set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${PROJECT_DESCRIPTION}")
+  set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/ibelinp/mondrian-vocoder")
+  set(CPACK_PACKAGE_INSTALL_DIRECTORY "Mondrian")
   set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
-  if(WIN32 OR APPLE)
+  set(CPACK_STRIP_FILES ON)
+
+  # Windows installer (NSIS). cpack -G NSIS makes it; by default it is made
+  # whenever NSIS is installed, beside the ZIP.
+  set(CPACK_NSIS_PACKAGE_NAME "Mondrian")
+  set(CPACK_NSIS_DISPLAY_NAME "Mondrian ${PROJECT_VERSION}")
+  set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "Mondrian")
+  set(CPACK_NSIS_INSTALL_ROOT "$PROGRAMFILES64")
+  set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/app/platform/windows/mondrian.ico")
+  set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/app/platform/windows/mondrian.ico")
+  set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\mondrian-desktop.exe")
+  set(CPACK_NSIS_URL_INFO_ABOUT "${CPACK_PACKAGE_HOMEPAGE_URL}")
+  set(CPACK_NSIS_HELP_LINK "${CPACK_PACKAGE_HOMEPAGE_URL}/tree/main/docs")
+  set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+  set(CPACK_NSIS_MANIFEST_DPI_AWARE ON)
+  set(CPACK_NSIS_COMPRESSOR "/SOLID lzma")
+  set(CPACK_NSIS_BRANDING_TEXT " ")
+  if(MONDRIAN_BUILD_APP)
+    # Start menu entry, optional desktop icon, and "Run Mondrian" at the end.
+    set(CPACK_PACKAGE_EXECUTABLES "mondrian-desktop" "Mondrian")
+    set(CPACK_CREATE_DESKTOP_LINKS "mondrian-desktop")
+    set(CPACK_NSIS_MUI_FINISHPAGE_RUN "mondrian-desktop.exe")
+  endif()
+  set(CPACK_NSIS_MENU_LINKS "${CPACK_PACKAGE_HOMEPAGE_URL}/tree/main/docs" "Mondrian documentation")
+  # The options page: add bin\ to PATH (for the command-line tool), desktop icon.
+  set(CPACK_NSIS_MODIFY_PATH ON)
+
+  if(WIN32)
+    set(_pf86 "ProgramFiles(x86)")
+    find_program(MONDRIAN_MAKENSIS makensis
+      PATHS "$ENV{${_pf86}}/NSIS" "$ENV{ProgramFiles}/NSIS" "$ENV{LOCALAPPDATA}/Programs/NSIS")
+    if(MONDRIAN_MAKENSIS)
+      set(CPACK_GENERATOR NSIS ZIP)
+    else()
+      set(CPACK_GENERATOR ZIP)
+    endif()
+  elseif(APPLE)
     set(CPACK_GENERATOR ZIP)
   else()
     set(CPACK_GENERATOR TGZ)
   endif()
+  # Archives get everything in one tree; the installer offers the components.
+  set(CPACK_ARCHIVE_COMPONENT_INSTALL OFF)
+  set(CPACK_COMPONENTS_ALL runtime dev)
+  if(MONDRIAN_BUILD_APP)
+    list(APPEND CPACK_COMPONENTS_ALL app)
+  endif()
+  if(MONDRIAN_BUILD_TOOLS)
+    list(APPEND CPACK_COMPONENTS_ALL tools)
+  endif()
   include(CPack)
+
+  cpack_add_component(runtime DISPLAY_NAME "Model and documentation"
+    DESCRIPTION "The trained networks (15 MB) and the documentation. Needed by everything else."
+    REQUIRED)
+  cpack_add_component(app DISPLAY_NAME "Desktop app"
+    DESCRIPTION "Mondrian for your radio, with a simulated HF channel to try it without one."
+    DEPENDS runtime)
+  cpack_add_component(tools DISPLAY_NAME "Command-line tool"
+    DESCRIPTION "mondrian.exe: send and receive WAV files."
+    DEPENDS runtime)
+  cpack_add_component(dev DISPLAY_NAME "Library for developers"
+    DESCRIPTION "mondrian.h and the library, to use Mondrian in your own programs."
+    DISABLED)
 endif()

@@ -128,9 +128,19 @@ std::string find_weights(const std::string &hint) {
         join(e, "../Resources/mondrian.bin"),          // macOS bundle
         join(e, "../share/mondrian/mondrian.bin"),     // installed on Linux
         join(e, "../weights/mondrian.bin"),
-#ifdef MONDRIAN_SOURCE_WEIGHTS
-        MONDRIAN_SOURCE_WEIGHTS,                       // running from a build folder
-#endif
+    };
+    for (const auto &c : candidates)
+        if (exists(c)) return c;
+    return "";
+}
+
+std::string find_example() {
+    std::string e = exe_dir();
+    const std::string candidates[] = {
+        join(e, "example/speech.wav"),                 // build folder, Windows install
+        join(e, "../Resources/speech.wav"),            // macOS bundle
+        join(e, "../share/mondrian/speech.wav"),       // installed on Linux
+        join(e, "../example/speech.wav"),
     };
     for (const auto &c : candidates)
         if (exists(c)) return c;

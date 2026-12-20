@@ -8,7 +8,7 @@ From a fresh checkout to hearing Mondrian, in four steps:
 
 ## 1. Install the tools
 
-You need [CMake](https://cmake.org) 3.16 or later, a C compiler, and (for the desktop app) a
+You need [CMake](https://cmake.org) 3.20 or later, a C compiler, and (for the desktop app) a
 C++17 compiler and an internet connection the first time you configure. Git is optional: the
 app's dependencies are downloaded as archives.
 
@@ -55,6 +55,30 @@ Where the programs are:
 | desktop app | `build/bin/Release/mondrian-desktop.exe` | `build/bin/mondrian-desktop` (`build/bin/Mondrian.app` on macOS) |
 
 The rest of this page writes `build/bin/`; add `Release/` if your build has it.
+
+### Packages and the Windows installer
+
+```sh
+cpack --config build/CPackConfig.cmake -C Release -B build/package
+```
+
+This makes `mondrian-0.2.0-win64.zip` on Windows (`.zip` on macOS, `.tar.gz` on Linux): the
+programs, the model, the example clip and the documentation, ready to unpack and run
+anywhere. No path of the build machine is compiled into the programs.
+
+On Windows it also makes an installer, `mondrian-0.2.0-win64.exe`, if
+[NSIS](https://nsis.sourceforge.io) is installed when CMake configures
+(`winget install NSIS.NSIS`, then run `cmake -B build` again). The installer:
+- puts Mondrian in `C:\Program Files\Mondrian`;
+- lets you choose the desktop app, the command-line tool and the developer files;
+- adds a Start menu entry, optionally a desktop icon and the tools on `PATH`;
+- registers an uninstaller under Settings > Apps.
+
+Built with Visual C++, the Visual C++ runtime DLLs go into the package as well. Your settings
+(in `%APPDATA%\Mondrian`) stay when you uninstall.
+
+Every push to GitHub builds the packages for all three systems, including the installer; they
+are on the run's page under *Artifacts*.
 
 ## 3. A first transmission, on files
 

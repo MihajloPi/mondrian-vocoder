@@ -11,7 +11,7 @@ and ALSA, PulseAudio or JACK on Linux. CMake downloads all three the first time 
 
 ## Building
 
-You need CMake 3.16 or later, a C and C++17 compiler, and an internet connection for the
+You need CMake 3.20 or later, a C and C++17 compiler, and an internet connection for the
 first configure.
 
 ```sh

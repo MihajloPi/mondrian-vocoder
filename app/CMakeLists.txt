@@ -51,6 +51,14 @@ add_library(imgui STATIC
   ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp)
 target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends ${imgui_SOURCE_DIR}/misc/cpp)
 target_compile_definitions(imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
+# The demo window passes __FILE__ around: keep the build machine's folders out of
+# the program.
+if(MSVC)
+  file(TO_NATIVE_PATH "${imgui_SOURCE_DIR}/" MONDRIAN_IMGUI_NATIVE_DIR)
+  target_compile_options(imgui PRIVATE "/d1trimfile:${MONDRIAN_IMGUI_NATIVE_DIR}")
+else()
+  target_compile_options(imgui PRIVATE "-ffile-prefix-map=${imgui_SOURCE_DIR}/=")
+endif()
 target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
 # ----------------------------------------------------------------- miniaudio
@@ -86,9 +94,14 @@ set(APP_SOURCES
   src/ptt.cpp src/ptt.h
   src/settings.cpp src/settings.h)
 
+set(MONDRIAN_EXAMPLE "${PROJECT_SOURCE_DIR}/example/speech.wav")
+
 if(WIN32)
+  # Icon and version information.
+  set(MONDRIAN_ICON "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/mondrian.ico")
+  configure_file(platform/windows/app.rc.in "${CMAKE_CURRENT_BINARY_DIR}/app.rc" @ONLY)
   if(MSVC)
-    list(APPEND APP_SOURCES platform/windows/mondrian.manifest)
+    list(APPEND APP_SOURCES platform/windows/mondrian.manifest "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
   else()
     # MinGW: windres compiles the manifest in. check_language() can name a
     # windres that is not there, so look for the program itself.
@@ -103,16 +116,16 @@ if(WIN32)
     endif()
     if(MONDRIAN_RC_PROGRAM)
       enable_language(RC)
-      list(APPEND APP_SOURCES platform/windows/mondrian.rc)
+      list(APPEND APP_SOURCES platform/windows/mondrian.rc "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
     else()
-      message(STATUS "No resource compiler: building without the UTF-8 manifest (non-ASCII paths may fail)")
+      message(STATUS "No resource compiler: building without the icon and the UTF-8 manifest (non-ASCII paths may fail)")
     endif()
   endif()
 endif()
 
 if(APPLE)
-  set_source_files_properties("${MONDRIAN_WEIGHTS}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-  list(APPEND APP_SOURCES "${MONDRIAN_WEIGHTS}")
+  set_source_files_properties("${MONDRIAN_WEIGHTS}" "${MONDRIAN_EXAMPLE}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  list(APPEND APP_SOURCES "${MONDRIAN_WEIGHTS}" "${MONDRIAN_EXAMPLE}")
 endif()
 
 add_executable(mondrian_app WIN32 MACOSX_BUNDLE ${APP_SOURCES})
@@ -122,7 +135,6 @@ if(WIN32)
 endif()
 target_compile_definitions(mondrian_app PRIVATE
   MONDRIAN_VERSION="${PROJECT_VERSION}"
-  MONDRIAN_SOURCE_WEIGHTS="${MONDRIAN_WEIGHTS}"
   $<$<BOOL:${APPLE}>:GL_SILENCE_DEPRECATION>)
 if(MSVC)
   target_compile_options(mondrian_app PRIVATE /W3 /utf-8)
@@ -146,10 +158,13 @@ set_target_properties(mondrian_app PROPERTIES
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
 
-# Weights next to the program, so the build folder runs as it is and can be zipped.
+# Weights and the example clip next to the program, so the build folder runs as
+# it is and can be zipped. No path of this machine is compiled in.
 if(NOT APPLE)
   add_custom_command(TARGET mondrian_app POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${MONDRIAN_WEIGHTS}" "$<TARGET_FILE_DIR:mondrian_app>/mondrian.bin")
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${MONDRIAN_WEIGHTS}" "$<TARGET_FILE_DIR:mondrian_app>/mondrian.bin"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:mondrian_app>/example"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${MONDRIAN_EXAMPLE}" "$<TARGET_FILE_DIR:mondrian_app>/example/speech.wav")
 endif()
 
 if(BUILD_TESTING)
@@ -160,8 +175,11 @@ endif()
 
 include(GNUInstallDirs)
 install(TARGETS mondrian_app
-  BUNDLE DESTINATION .
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-if(UNIX AND NOT APPLE)
-  install(FILES platform/linux/mondrian.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+  BUNDLE DESTINATION . COMPONENT app
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT app)
+if(WIN32)
+  install(FILES "${MONDRIAN_EXAMPLE}" DESTINATION ${CMAKE_INSTALL_BINDIR}/example COMPONENT app)
+elseif(NOT APPLE)
+  install(FILES "${MONDRIAN_EXAMPLE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/mondrian COMPONENT app)
+  install(FILES platform/linux/mondrian.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT app)
 endif()

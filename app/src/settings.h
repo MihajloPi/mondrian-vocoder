@@ -37,8 +37,11 @@ std::string exe_dir();
 // The user's home (or Documents on Windows), for recordings.
 std::string documents_dir();
 // First weights file that exists: the hint, then next to the program, the
-// macOS bundle, an installed copy, the source tree. "" if none.
+// macOS bundle, an installed copy. "" if none. No path of the build machine
+// is compiled in: the build copies the weights next to the program.
 std::string find_weights(const std::string &hint);
+// The example speech clip shipped with the program, "" if there is none.
+std::string find_example();
 bool exists(const std::string &path);
 std::string join(const std::string &a, const std::string &b);   // normalised
 std::string parent(const std::string &path);

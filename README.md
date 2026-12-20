@@ -201,7 +201,7 @@ This is version 0.2. The weights are now 8-bit, 15 MB instead of 60, and it work
 0.1. Both ends need the same model, and a later version may change the signal or the model so
 that it no longer works with this one.
 
-Build everything with CMake 3.16 or later and any C99 compiler (GCC, Clang, MSVC):
+Build everything with CMake 3.20 or later and any C99 compiler (GCC, Clang, MSVC):
 
 ```sh
 cmake -B build

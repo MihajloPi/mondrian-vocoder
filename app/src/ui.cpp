@@ -172,13 +172,7 @@ App::App(GLFWwindow *window, const std::string &weights_override, float ui_scale
     ImGui::GetIO().IniFilename = s.ini_path.c_str();
     s.cfg.load(s.settings_path);
     if (s.cfg.record_dir.empty()) s.cfg.record_dir = paths::documents_dir();
-    if (s.cfg.source_path.empty()) {
-#ifdef MONDRIAN_SOURCE_WEIGHTS
-        // the example in the source tree: weights/mondrian.bin -> example/speech.wav
-        std::string ex = paths::join(paths::parent(paths::parent(MONDRIAN_SOURCE_WEIGHTS)), "example/speech.wav");
-        if (paths::exists(ex)) s.cfg.source_path = ex;
-#endif
-    }
+    if (s.cfg.source_path.empty()) s.cfg.source_path = paths::find_example();
     if (s.cfg.viewports) ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
     s.pixels.assign((size_t)WF_W * WF_H, heat(0));
