@@ -342,8 +342,9 @@ together for amateur radio. RADE's encoder takes vocoder features and
 produces continuous symbols for OFDM carriers, the decoder returns the
 features, and FARGAN turns them back into sound. It went on the air in
 FreeDV in 2024 and was the first system of this kind in regular use on HF,
-with a peak-to-average power ratio under 1 dB in the published version.
-RADE V2, in beta test, narrows the signal to 820 Hz (3.5 dB peak-to-average).
+with a peak-to-average power ratio of about 4.5 dB on the air. RADE V2, released
+in December 2026, narrows the signal to 820 Hz, works without pilot symbols and
+brings the ratio down to 3.5 dB.
 
 **Where Mondrian sits.** Same principle, different split. There is no
 separate vocoder: the encoder sees the speech spectrum directly and the
@@ -351,10 +352,10 @@ decoder produces 16 kHz audio directly, so the link decides for itself what
 about the sound is worth sending. The decoder is told nothing about speech
 except one thing, that voiced sounds are harmonics of a pitch, which it
 gets from a pitch-driven source as in the sinusoidal models of the 1980s.
-The waveform is wider (2.4 kHz against about 1.5 kHz for RADE V1 and
+The waveform is wider (2.3 kHz against about 2 kHz for RADE V1 and
 820 Hz for V2) with chirp pilots,
-which buys carriers and delay resolution at the cost of a higher
-peak-to-average ratio (3 dB). Whether those choices are better on a real
+which buys carriers and delay resolution at the cost of bandwidth and of the
+power spent on pilots. Whether those choices are better on a real
 ionosphere is still to be shown.
 
 ## Escher, its sister for VHF and UHF
