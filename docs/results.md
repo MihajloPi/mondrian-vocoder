@@ -82,7 +82,8 @@ counted. RADE has the same average power as Mondrian and is run from its C versi
 - PESQ was made for conventional codecs and is a rough guide for neural ones.
 - The systems do not use the same bandwidth: Mondrian takes 2.3 kHz, RADE V1 about 2 kHz
   and V2 0.82 kHz (99% of the power; the RADE figures are from its own documents). RADE V2 was
-  released in December 2026; these tests used the C version of December 14.
+  released in December 2026; these tests used its C code
+  of December 1 (`79e3374`).
 
 ### Path delay
 
