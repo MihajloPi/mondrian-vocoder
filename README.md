@@ -195,10 +195,6 @@ mondrian_rx_status(m, &status);                     /* lock, SNR, tuning, callsi
 Compile `c/mondrian.c` with `-O3 -ffast-math` and link the maths library. See
 [docs/using_mondrian.md](docs/using_mondrian.md) for buffers, threads and connecting a radio.
 
-This is version 0.2. The weights are now 8-bit, 15 MB instead of 60, and it works with version
-0.1. Both ends need the same model, and a later version may change the signal or the model so
-that it no longer works with this one.
-
 On WAV files, from the command line:
 
 ```sh
@@ -210,6 +206,33 @@ c/mondrian rx weights/mondrian.bin onair.wav out.wav
 
 Sending and receiving together take about 8% of one core of an Apple M5 Max, and 67 MB of
 memory.
+
+## Weights and compatibility
+
+**Current: Mondrian 1, weights 1.0**
+
+| Signal | Weights | Date | File | Works with |
+|---|---|---|---|---|
+| Mondrian 1 | 1.0 | 19 December 2026 | [`weights/mondrian.bin`](weights/mondrian.bin), 8-bit, 15 MB | every station using Mondrian 1, library versions 0.1 and 0.2 included |
+
+Stations can talk to each other when the signal number is the same:
+
+- **The weights number after the point** changes when the receiving side gets
+  better and the signal stays the same. Old and new still work together.
+- **The signal number** changes when old and new no longer understand each other.
+- The version of the app or the library says nothing about this.
+
+Programs should show the signal number to the user. The weights file does not hold
+these numbers; its SHA-256 tells which one it is. The 8-bit and 32-bit files are the same
+model and work together:
+
+```
+0ed4159a40a8af90926457c9a92584faaeaee7702bd1ce63cf22bf018a75a9aa  weights 1.0, 8-bit
+05c24e77fc6c6387edae8264cf96dda573c697de44692781614b17af99c7767c  weights 1.0, 32-bit
+```
+
+Mondrian is still young: the signal and the weights may change, and any change that
+breaks compatibility gets a new signal number.
 
 ## Hear it first
 
