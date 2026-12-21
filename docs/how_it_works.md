@@ -43,7 +43,8 @@ divides the work differently:
 - **No separate vocoder.** The encoder reads the speech spectrum and the decoder writes one.
 - **Built-in pitch.** Voiced sounds are built from harmonics at exact multiples of a pitch
   that the decoder works out.
-- **A wider signal.** 2.4 kHz, against about 1.5 kHz for RADE V1 and 0.8 kHz for V2.
+- **A wider signal.** 2.3 kHz holds 99% of its power, against about 2 kHz for RADE V1 and
+  0.82 kHz for V2.
 
 ## The whole chain
 

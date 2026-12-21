@@ -1,6 +1,6 @@
 <p align="center"><a href="https://ibelinp.github.io/mondrian-vocoder-demo/"><img src="docs/banner.png" alt="Mondrian: neural digital voice for HF radio"></a></p>
 
-<p align="center"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-d3261d?style=flat-square&labelColor=14130f"> <img alt="Plain C99" src="https://img.shields.io/badge/plain-C99-1c4a9c?style=flat-square&labelColor=14130f"> <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-f2c61b?style=flat-square&labelColor=14130f"> <img alt="Version 0.2" src="https://img.shields.io/badge/version-0.2-cdc9be?style=flat-square&labelColor=14130f"></p>
+<p align="center"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-d3261d?style=flat-square&labelColor=14130f"> <img alt="Plain C99" src="https://img.shields.io/badge/plain-C99-1c4a9c?style=flat-square&labelColor=14130f"> <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-f2c61b?style=flat-square&labelColor=14130f"> <img alt="Mondrian v1.0" src="https://img.shields.io/badge/Mondrian-v1.0-cdc9be?style=flat-square&labelColor=14130f"></p>
 
 <p align="center"><b><a href="https://ibelinp.github.io/mondrian-vocoder-demo/">Listen</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/ibelinp/mondrian-vocoder-demo/releases/latest">Mac app</a></b> &nbsp;·&nbsp; <b><a href="docs/desktop.md">Desktop app</a></b> &nbsp;·&nbsp; <b><a href="docs/getting_started.md">Get started</a></b> &nbsp;·&nbsp; <b><a href="docs/library.md">Use it in your program</a></b> &nbsp;·&nbsp; <b><a href="docs/waveform.md">The signal</a></b> &nbsp;·&nbsp; <b><a href="docs/results.md">Results</a></b></p>
 
@@ -10,13 +10,15 @@
 
 Your voice goes through an ordinary SSB transmitter as a 2.4 kHz wide signal, and comes
 back as clear 16 kHz speech at signal levels where SSB is mostly noise.
+It is made to sound like the person talking, without the robotic, buzzy sound common in
+digital vocoders.
 
 <a href="https://ibelinp.github.io/mondrian-vocoder-demo/"><img src="docs/demo.png" alt="Spectrograms of the original, ordinary SSB and Mondrian"></a>
 
 <p align="center"><i>The same sentence: the original, over SSB, over Mondrian. Click to hear it.</i></p>
 
 > [!NOTE]
-> Version 0.2. The measurements on this page come from a simulated HF channel, and there has
+> Mondrian v1.0, library 0.2. The measurements on this page come from a simulated HF channel, and there has
 > been no formal listening test.
 
 ## Why it is different
@@ -197,10 +199,6 @@ compile `c/mondrian.c` with `-O3 -ffast-math` and link the maths library. See
 [docs/library.md](docs/library.md) for the whole API, buffers, threads and examples in C, C++
 and Python, and [docs/on_the_air.md](docs/on_the_air.md) for connecting a radio.
 
-This is version 0.2. The weights are now 8-bit, 15 MB instead of 60, and it works with version
-0.1. Both ends need the same model, and a later version may change the signal or the model so
-that it no longer works with this one.
-
 Build everything with CMake 3.20 or later and any C99 compiler (GCC, Clang, MSVC):
 
 ```sh
@@ -222,6 +220,33 @@ nothing downloaded.
 
 Sending and receiving together take about 8% of one core of an Apple M5 Max, and 67 MB of
 memory.
+
+## Weights and compatibility
+
+**Current: Mondrian v1.0** (signal Mondrian 1, weights 1.0)
+
+| Signal | Weights | Date | File | Works with |
+|---|---|---|---|---|
+| Mondrian 1 | 1.0 | 19 December 2026 | [`weights/mondrian.bin`](weights/mondrian.bin), 8-bit, 15 MB | every station using Mondrian 1, library versions 0.1 and 0.2 included |
+
+Stations can talk to each other when the signal number is the same:
+
+- **The weights number after the point** changes when the receiving side gets
+  better and the signal stays the same. Old and new still work together.
+- **The signal number** changes when old and new no longer understand each other.
+- The version of the app or the library says nothing about this.
+
+Programs should show the signal number to the user. The weights file does not hold
+these numbers; its SHA-256 tells which one it is. The 8-bit and 32-bit files are the same
+model and work together:
+
+```
+0ed4159a40a8af90926457c9a92584faaeaee7702bd1ce63cf22bf018a75a9aa  weights 1.0, 8-bit
+05c24e77fc6c6387edae8264cf96dda573c697de44692781614b17af99c7767c  weights 1.0, 32-bit
+```
+
+Mondrian is still young: the signal and the weights may change, and any change that
+breaks compatibility gets a new signal number.
 
 ## Hear it first
 
@@ -349,8 +374,9 @@ together for amateur radio. RADE's encoder takes vocoder features and
 produces continuous symbols for OFDM carriers, the decoder returns the
 features, and FARGAN turns them back into sound. It went on the air in
 FreeDV in 2024 and was the first system of this kind in regular use on HF,
-with a peak-to-average power ratio under 1 dB in the published version.
-RADE V2, in beta test, narrows the signal to 820 Hz (3.5 dB peak-to-average).
+with a peak-to-average power ratio of about 4.5 dB on the air. RADE V2, released
+in December 2026, narrows the signal to 820 Hz, works without pilot symbols and
+brings the ratio down to 3.5 dB.
 
 **Where Mondrian sits.** Same principle, different split. There is no
 separate vocoder: the encoder sees the speech spectrum directly and the
@@ -358,15 +384,16 @@ decoder produces 16 kHz audio directly, so the link decides for itself what
 about the sound is worth sending. The decoder is told nothing about speech
 except one thing, that voiced sounds are harmonics of a pitch, which it
 gets from a pitch-driven source as in the sinusoidal models of the 1980s.
-The waveform is wider (2.4 kHz against about 1.5 kHz for RADE V1 and
+The waveform is wider (2.3 kHz against about 2 kHz for RADE V1 and
 820 Hz for V2) with chirp pilots,
-which buys carriers and delay resolution at the cost of a higher
-peak-to-average ratio (3 dB). Whether those choices are better on a real
+which buys carriers and delay resolution at the cost of bandwidth and of the
+power spent on pilots. Whether those choices are better on a real
 ionosphere is still to be shown.
 
 ## Escher, its sister for VHF and UHF
 
-[Escher](https://github.com/ibelinp/escher-vocoder) does the same for FM radios.
+[**Escher**](https://github.com/ibelinp/escher-vocoder) is based on Mondrian and does the same for FM radios: one
+carrier of constant strength instead of 47 carriers. [Hear Escher](https://ibelinp.github.io/escher-vocoder-demo/).
 
 ## License
 

@@ -610,9 +610,18 @@ faster on the machine it is built on, but then the binary will not run on older 
 ## Compatibility
 
 - **The signal.** It is specified in [waveform.md](waveform.md).
-- **Versions.** Both ends need the same model. Version 0.2's 8-bit weights work with version
-  0.1's. A later version may change the signal or the model so that it no longer works with
-  this one.
+- **Versions.** Two stations can talk when they use the same **signal number**. This
+  release is **Mondrian v1.0**: signal Mondrian 1, weights 1.0. The README's
+  [Weights and compatibility](../README.md#weights-and-compatibility) section has the full table.
+  - A new weights number after the point (1.1, 1.2) means a better receiver for the same
+    signal: old and new still work together.
+  - A new signal number means they no longer do.
+  - The library's own version (0.2) says nothing about this. Library 0.1 and 0.2 both send
+    Mondrian 1.
+- **Which weights a file holds.** The file does not store the signal or weights number. Its
+  SHA-256 identifies it, and the README lists the checksums. Programs should show the user
+  the signal number. The 8-bit and 32-bit files of one version are the same model and work
+  together.
 - **The file format.** The weights file starts with `MDRN`, a version (2 to 4), and the
   network sizes. Version 4 stores each table as rows, columns and bits (32: floats; 8: one
   float scale per row, then signed bytes). A file the library does not understand makes

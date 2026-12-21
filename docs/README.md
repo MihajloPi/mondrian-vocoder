@@ -25,5 +25,6 @@ wrapper.
 | Delay | 330 ms mouth to ear, plus sound cards and radio |
 | Lock | about 0.2 s, up to about ±200 Hz off tune |
 | Station ID | callsign and 4-character grid, every 4.8 s, 25 bit/s |
+| Version | Mondrian v1.0: signal Mondrian 1, weights 1.0; library 0.2 |
 | Model | `weights/mondrian.bin`, 15 MB; 67 MB of memory when loaded |
 | Build | `cmake -B build && cmake --build build --config Release` |

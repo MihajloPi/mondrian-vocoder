@@ -67,7 +67,9 @@ counted. RADE has the same average power as Mondrian and is run from its C versi
 
 **What it says**
 
-- From about 0 dB SNR up Mondrian scores ahead of RADE V1 and V2. The lead is largest in fast fading.
+- From about 0 dB SNR up Mondrian scores ahead of RADE V1 and V2. The lead is largest in
+  the fast fading test. That comes from its long path delay (4 ms), not from the speed of the fading: see
+  [Path delay](#path-delay).
 - On the weakest signals in moderate fading, at -4 dB and below, RADE V2 scores better.
 - For a score of 2.0, SSB needs 18 dB SNR and Mondrian -4 dB. With moderate fading it is 29 against 0 dB.
 
@@ -78,8 +80,25 @@ counted. RADE has the same average power as Mondrian and is run from its C versi
   noise or broken speech.
 - On very strong, steady signals (40 dB) plain SSB scores the same as Mondrian.
 - PESQ was made for conventional codecs and is a rough guide for neural ones.
-- The systems do not use the same bandwidth: Mondrian takes 2.4 kHz, RADE V1 about 1.5
-  kHz and V2 0.8 kHz. RADE V2 is still in beta test.
+- The systems do not use the same bandwidth: Mondrian takes 2.3 kHz, RADE V1 about 2 kHz
+  and V2 0.82 kHz (99% of the power; the RADE figures are from its own documents). RADE V2 was
+  released in December 2026; these tests used its C code
+  of December 1 (`79e3374`).
+
+### Path delay
+
+Two fading paths at 40 dB SNR, so almost no noise. Mean narrowband PESQ of six ham voices, simulated.
+
+| Fading | Delay between paths | Mondrian | RADE V1 | RADE V2 |
+|---|---|---|---|---|
+| 1 Hz | 2 ms | 2.88 | 2.48 | 2.39 |
+| 1 Hz | 3 ms | 2.84 | 2.37 | 1.60 |
+| 1 Hz | 4 ms | 2.77 | 1.78 | 1.22 |
+| 2 Hz | 2 ms | 2.74 | 2.51 | 2.50 |
+| 2 Hz | 3 ms | 2.75 | 2.25 | 1.56 |
+| 2 Hz | 4 ms | 2.66 | 1.59 | 1.19 |
+
+All three have a guard interval of 4 ms, so 4 ms is the limit for each of them.
 
 ## Modem and library
 
