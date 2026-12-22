@@ -121,7 +121,7 @@ All three have a guard interval of 4 ms, so 4 ms is the limit for each of them.
 
 ## Delay
 
-Speech in to speech out, the transmitter feeding the receiver directly (`tools/latency.py`):
+Speech in to speech out, the transmitter feeding the receiver directly (`scripts/latency.py`):
 
 | | |
 |---|---|

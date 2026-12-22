@@ -26,11 +26,11 @@ rules, and complete examples in C, C++ and Python.
 
 | File | |
 |---|---|
-| `c/mondrian.h` | the whole API: 16 functions, a status struct, a few constants |
-| `c/mondrian.c` | the implementation; the only file you compile |
-| `c/rx.inc` | the receiver, included by `mondrian.c`; keep it next to it |
+| `include/mondrian.h` | the whole API: 16 functions, a status struct, a few constants |
+| `src/mondrian.c` | the implementation; the only file you compile |
+| `src/rx.inc` | the receiver, included by `mondrian.c`; keep it next to it |
 | `weights/mondrian.bin` | the trained networks, 15 MB; read at run time, not compiled in |
-| `c/chansim.h`, `c/chansim.c` | optional: a simulated HF channel, for tests and demos |
+| `include/chansim.h`, `src/chansim.c` | optional: a simulated HF channel, for tests and demos |
 
 - **Plain C99.** It builds with GCC, Clang and MSVC, as C or from C++ (the header has
   `extern "C"`).
@@ -92,14 +92,15 @@ weights in `share/mondrian/` (in `bin/` on Windows).
 
 ### Without CMake
 
-Compile `c/mondrian.c` with `c/rx.inc` beside it, and link the maths library:
+Compile `src/mondrian.c` with `src/rx.inc` beside it, and link the maths library:
 
 ```sh
-cc  -O3 -ffast-math -c c/mondrian.c                    # GCC, Clang, MinGW
-cl  /O2 /fp:fast /c c\mondrian.c                       # MSVC
+cc  -O3 -ffast-math -Iinclude -c src/mondrian.c        # GCC, Clang, MinGW
+cl  /O2 /fp:fast /Iinclude /c src\mondrian.c           # MSVC
 ```
 
-In an IDE project, add `mondrian.c` and `mondrian.h` to the project. Do not add `rx.inc` as
+In an IDE project, add `src/mondrian.c` and `include/mondrian.h` to the project, and
+`include` to the include path. Do not add `rx.inc` as
 a separate source file.
 
 **Always optimise it, in debug builds too.** Without optimisation the networks run several
@@ -110,11 +111,11 @@ measurements used. The results agree with the Python original either way.
 
 `cmake -B build -DMONDRIAN_SHARED=ON` also builds `libmondrian.so` (Linux),
 `libmondrian.dylib` (macOS) or `mondrian.dll` (Windows; `libmondrian.dll` with MinGW). It
-exports exactly the 16 `mondrian_*` functions. By hand:
+exports exactly the 16 `Mondrian*` functions. By hand:
 
 ```sh
-cc -O3 -ffast-math -shared -fPIC c/mondrian.c -o libmondrian.so -lm              # Linux
-cc -O3 -ffast-math -dynamiclib c/mondrian.c -o libmondrian.dylib                 # macOS
+cc -O3 -ffast-math -Iinclude -shared -fPIC src/mondrian.c -o libmondrian.so -lm   # Linux
+cc -O3 -ffast-math -Iinclude -dynamiclib src/mondrian.c -o libmondrian.dylib      # macOS
 ```
 
 ## The ideas you need
@@ -367,8 +368,8 @@ flowchart LR
 - **Prefill the radio's output** in the same way at the start of a transmission. The stream
   to the radio may not have gaps.
 
-The desktop app does exactly this. [`app/src/engine.cpp`](../app/src/engine.cpp) and
-[`app/src/ring.h`](../app/src/ring.h) are a complete, portable implementation you can
+The desktop app does exactly this. [`desktop_app/engine.cpp`](../desktop_app/engine.cpp) and
+[`desktop_app/ring.h`](../desktop_app/ring.h) are a complete, portable implementation you can
 copy: the queues, the worker, push to talk, the speaker's cushion, and the end of
 transmission.
 
@@ -393,7 +394,7 @@ about a day).
    ms). Then un-key the radio.
 6. `MondrianRxReset(m)` before receiving again.
 
-Speech level: aim for an ordinary voice recording. `example/speech.wav` peaks at about
+Speech level: aim for an ordinary voice recording. `examples/speech.wav` peaks at about
 -9 dBFS and averages about -27 dBFS while talking, and that is a good reference. Avoid
 clipping, and turn off any automatic gain or noise suppression that changes the voice's
 character.
@@ -499,7 +500,7 @@ void MondrianDecoderNoise(Mondrian *m, int on);
 
 With these you can put your own channel between the networks: scale the 44 values to unit
 mean power, add noise of your own, and give the decoder the true SNR of each carrier. This is
-how `c/test_mondrian.c` checks the C code against the Python original.
+how `tests/test_mondrian.c` checks the C code against the Python original.
 
 ## Other languages
 
@@ -564,7 +565,7 @@ is `MondrianStatus` (an `int`, two `float`s, then 12 and 8 `char`s).
 
 ```sh
 cmake -B build -DMONDRIAN_SHARED=ON && cmake --build build --config Release
-python examples/mondrian_ctypes.py build/lib/libmondrian.so weights/mondrian.bin example/speech.wav out.wav
+python examples/mondrian_ctypes.py build/lib/libmondrian.so weights/mondrian.bin examples/speech.wav out.wav
 # in 15.27 s, out 15.09 s, station W1AW FN31, locked at the end: False
 ```
 
@@ -593,7 +594,7 @@ are the same in every language.
 | Raspberry Pi Compute Module 5 | receiving 28% of one core, sending 9% (measured before the inner loop was made faster) |
 | Per call | the transmitter codes 30 ms at a time; the receiver 120 ms (about 7 ms of computing on an M5 Max) |
 
-`c/test_mondrian` prints the encoder's and decoder's speed on your machine:
+`build/bin/test_mondrian` prints the encoder's and decoder's speed on your machine:
 
 ```
 encoder   match  105.7 dB   11.8x real time

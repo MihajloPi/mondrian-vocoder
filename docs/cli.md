@@ -9,7 +9,7 @@ CMake builds these into `build/bin` (`build/bin/Release` with Visual Studio and 
 | `test_mondrian` | check the library against the Python reference, and time it |
 | `lock_test` | how fast and how reliably the receiver locks, on a simulated channel |
 | `rekey_test` | how fast the receiver follows a new transmission |
-| `latency_test` | streaming delay measurement, used by `tools/latency.py` |
+| `latency_test` | streaming delay measurement, used by `scripts/latency.py` |
 | `mondrian_example_loopback` | the library example from [library.md](library.md) |
 | `mondrian-desktop --self-test` | the desktop app's engine, without a window |
 
@@ -27,7 +27,7 @@ includes the end-of-transmission marker. With a callsign (and grid), the station
 sent on the slow data channel.
 
 ```sh
-mondrian tx weights/mondrian.bin example/speech.wav onair.wav W1AW FN31
+mondrian tx weights/mondrian.bin examples/speech.wav onair.wav W1AW FN31
 ```
 
 - The input must be 16 kHz, 16-bit, mono PCM WAV. Anything else is refused with the format
@@ -94,7 +94,7 @@ test_mondrian WEIGHTS TESTVEC_DIR
 ```
 
 ```sh
-test_mondrian weights/mondrian.bin c/testdata
+test_mondrian weights/mondrian.bin tests/testdata
 ```
 
 ```
@@ -116,7 +116,7 @@ with what the Python original produced from the same input, as a signal-to-error
 
 `ctest` runs it as `reference_vectors`.
 
-| File in `c/testdata` | |
+| File in `tests/testdata` | |
 |---|---|
 | `speech.f32` | the input speech: 16 kHz, raw 32-bit float |
 | `enc_out.f32` | the encoder's output for it |
@@ -156,12 +156,12 @@ SNR   0 dB, fading 1 Hz 2 ms, offset  -60 Hz: lock after 0.19 s median, 0.77 s w
 | largest burst | the most speech one call returned, beyond twice its input: shows the burst at lock |
 
 The speech file is raw 32-bit float at 16 kHz; up to 5 s of it are used, up to 1000 trials.
-`c/testdata/speech.f32` is only 2.4 s, too short for the "3 s later" column (it then reads
+`tests/testdata/speech.f32` is only 2.4 s, too short for the "3 s later" column (it then reads
 0%). Make a longer one from the example (15 s; the test uses the first 5):
 
 ```sh
-python -c "import wave,numpy as n; w=wave.open('example/speech.wav'); (n.frombuffer(w.readframes(w.getnframes()),n.int16)/32768).astype(n.float32).tofile('example.f32')"
-# or: sox example/speech.wav -t f32 example.f32
+python -c "import wave,numpy as n; w=wave.open('examples/speech.wav'); (n.frombuffer(w.readframes(w.getnframes()),n.int16)/32768).astype(n.float32).tofile('example.f32')"
+# or: sox examples/speech.wav -t f32 example.f32
 ```
 
 ## `rekey_test`: one transmission after another
@@ -186,7 +186,7 @@ rekey_test weights/mondrian.bin example.f32 10 20 0 0 20
 SNR  10 dB, first over cut off          , pause noise : decoding again after 0.43 s median, 0.91 s worst 10%, 0.91 s worst | never within 4 s: 0 (of 20)
 ```
 
-## `latency_test` and `tools/latency.py`: delay
+## `latency_test` and `scripts/latency.py`: delay
 
 ```
 latency_test WEIGHTS speech16k.f32 BLOCK out.f32 counts.txt
@@ -196,11 +196,11 @@ It feeds speech to the transmitter, and the transmitter's output straight into t
 blocks of `BLOCK` speech samples, the way a live program would. It writes the speech that comes
 out, and for every block how many samples had gone in and come out.
 
-`tools/latency.py` runs it and works out the delay, matching the output to the input by
+`scripts/latency.py` runs it and works out the delay, matching the output to the input by
 content. It needs NumPy:
 
 ```sh
-python tools/latency.py weights/mondrian.bin example/speech.wav 160 480 1920
+python scripts/latency.py weights/mondrian.bin examples/speech.wav 160 480 1920
 ```
 ```
 block  30.0 ms | first speech out after 0.42 s | latency 330 ms if played without gaps (210 ms for the earliest sample of each burst) | speech arrives 1920 samples at a time | match 0.89

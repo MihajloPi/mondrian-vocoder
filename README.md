@@ -195,7 +195,7 @@ MondrianRxStatus(m, &status);                     /* lock, SNR, tuning, callsign
 ```
 
 With CMake, `add_subdirectory` this repository and link `mondrian::mondrian`. Without it,
-compile `c/mondrian.c` with `-O3 -ffast-math` and link the maths library. See
+compile `src/mondrian.c` with `-O3 -ffast-math` and link the maths library. See
 [docs/library.md](docs/library.md) for the whole API, buffers, threads and examples in C, C++
 and Python, and [docs/on_the_air.md](docs/on_the_air.md) for connecting a radio.
 
@@ -211,7 +211,7 @@ The programs land in `build/bin` (`build/bin/Release` with Visual Studio). On WA
 the command line:
 
 ```sh
-build/bin/mondrian tx weights/mondrian.bin example/speech.wav onair.wav W1AW FN31
+build/bin/mondrian tx weights/mondrian.bin examples/speech.wav onair.wav W1AW FN31
 build/bin/mondrian rx weights/mondrian.bin onair.wav out.wav
 ```
 
@@ -273,15 +273,17 @@ slow data, stations heard) can be docked, tabbed and rearranged. See
 
 | Path | What |
 |---|---|
-| `c/` | the library (`mondrian.h`, `mondrian.c`, `rx.inc`), a command-line tool, tests, a simulated HF channel |
-| `app/` | the desktop app: Dear ImGui (docking branch) on GLFW and OpenGL, audio through miniaudio |
+| `include/` | the headers: `mondrian.h` (the library), `chansim.h` (a simulated HF channel) |
+| `src/` | the library (`mondrian.c`, `rx.inc`), the command-line tool, the simulated HF channel |
+| `tests/` | the test programs and their reference data |
+| `Makefile` | builds the tool and the tests with `make`, without CMake; `make check` runs the reference test |
+| `desktop_app/` | the desktop app: Dear ImGui (docking branch) on GLFW and OpenGL, audio through miniaudio |
 | `CMakeLists.txt`, `cmake/` | the build, and its tests |
 | `weights/mondrian.bin` | the trained networks, 8-bit (15 MB); the 32-bit original is with the [release](https://github.com/ibelinp/mondrian-vocoder/releases/latest) |
-| `example/` | a speech file to try |
 | `docs/` | the documentation: [start here](docs/README.md) |
-| `mondrian/` | the radio signal and its receiver in Python (NumPy and PyTorch), as a reference; the speech networks are only in the C |
-| `examples/` | using the library from C and from Python |
-| `tools/` | `latency.py` measures the delay of the C library |
+| `scripts/mondrian/` | the radio signal and its receiver in Python (NumPy and PyTorch), as a reference; the speech networks are only in the C |
+| `examples/` | using the library from C and from Python, and a speech file to try |
+| `scripts/` | `latency.py` measures the delay of the C library |
 
 The Mac app's source, the PyTorch networks and the code that trained them are not included.
 
@@ -398,5 +400,5 @@ carrier of constant strength instead of 47 carriers. [Hear Escher](https://ibeli
 ## License
 
 The code and the weights are MIT, see [LICENSE](LICENSE). The voice recordings in
-`example` and `c/testdata` are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
-who made them and what was changed is in [example](example/README.md).
+`example` and `tests/testdata` are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
+who made them and what was changed is in [examples](examples/README.md).

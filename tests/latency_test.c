@@ -1,7 +1,7 @@
 /* Streaming latency: speech -> tx -> rx with no channel, in small blocks, the
  * way a live program would run it. Writes the speech that comes out and, for
  * every block, how many modem and speech samples had been produced by then.
- * tools/latency.py turns that into numbers.
+ * scripts/latency.py turns that into numbers.
  * usage: latency_test WEIGHTS speech16k.raw(f32) kBlock out.raw counts.txt */
 #include <stdio.h>
 #include <stdlib.h>

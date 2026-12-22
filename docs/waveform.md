@@ -3,8 +3,8 @@
 This describes the signal on the air. Everything here is fixed by the
 transmitter and can be implemented without the neural networks; the voice
 carriers hold continuous values produced by the encoder network, which is
-defined by the weights file. The reference code is `mondrian/waveform.py`,
-`mondrian/modem.py`, `mondrian/ident.py` and `c/mondrian.c`.
+defined by the weights file. The reference code is `scripts/mondrian/waveform.py`,
+`scripts/mondrian/modem.py`, `scripts/mondrian/ident.py` and `src/mondrian.c`.
 
 ## Numerology
 

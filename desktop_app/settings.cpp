@@ -147,7 +147,7 @@ std::string FindExample() {
       Join(e, "example/speech.wav"),            // build folder, Windows install
       Join(e, "../Resources/speech.wav"),       // macOS bundle
       Join(e, "../share/mondrian/speech.wav"),  // installed on Linux
-      Join(e, "../example/speech.wav"),
+      Join(e, "../examples/speech.wav"),
   };
   for (const auto& c : candidates)
     if (Exists(c)) return c;

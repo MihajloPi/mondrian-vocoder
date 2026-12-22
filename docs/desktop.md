@@ -4,7 +4,7 @@
 speaker and an SSB radio, or between your voice and a simulated HF channel. It runs on
 Windows, macOS and Linux.
 
-It is built from `app/` with the rest of the repository. The window is
+It is built from `desktop_app/` with the rest of the repository. The window is
 [Dear ImGui](https://github.com/ocornut/imgui) (docking branch) on GLFW and OpenGL 3, and
 sound goes through [miniaudio](https://miniaud.io): WASAPI on Windows, Core Audio on macOS,
 and ALSA, PulseAudio or JACK on Linux. CMake downloads all three the first time it configures.
@@ -44,7 +44,7 @@ that search.
 Your voice goes through the transmitter, a two-path HF channel and the receiver, and you hear
 what comes out. The channel controls (SNR in 3 kHz, fading, second-path delay, tuning error)
 can be changed while you talk. Settings > What to transmit can loop a sound file (WAV, FLAC or
-MP3) instead of the microphone; `example/speech.wav` is the default.
+MP3) instead of the microphone; `examples/speech.wav` is the default.
 
 Hold the PTT button or the space bar to transmit. In the simulator the receiver keeps
 listening while you transmit, so the displays and the speech follow you live.
@@ -119,18 +119,18 @@ afresh.
 
 | File | |
 |---|---|
-| `app/src/engine.cpp` | sound devices, the codec on one worker thread, PTT, the simulator, the spectrum, recording |
-| `app/src/ring.h` | the lock-free queues between the sound callbacks and the worker |
-| `app/src/ptt.cpp` | serial-port PTT, Windows and POSIX |
-| `app/src/ui.cpp` | the windows |
-| `app/src/main.cpp` | GLFW, OpenGL, fonts, the theme, `--self-test` |
-| `app/src/settings.cpp` | settings and the places files live on each system |
+| `desktop_app/engine.cpp` | sound devices, the codec on one worker thread, PTT, the simulator, the spectrum, recording |
+| `desktop_app/ring.h` | the lock-free queues between the sound callbacks and the worker |
+| `desktop_app/ptt.cpp` | serial-port PTT, Windows and POSIX |
+| `desktop_app/ui.cpp` | the windows |
+| `desktop_app/main.cpp` | GLFW, OpenGL, fonts, the theme, `--self-test` |
+| `desktop_app/settings.cpp` | settings and the places files live on each system |
 
 The sound callbacks only move samples in and out of queues. A single worker thread owns the
 `Mondrian` and does all the coding, every 5 ms, as [library.md](library.md) asks. The receiver's
 output plays through a 100 ms cushion, because speech comes out of it in 120 ms lumps.
 
-`mondrian-desktop --self-test example/speech.wav` checks the whole engine without opening a
+`mondrian-desktop --self-test examples/speech.wav` checks the whole engine without opening a
 window. It transmits the file as W1AW FN31 through the simulated channel, in real time, on
 miniaudio's silent null devices. It passes when the receiver locks, reads the callsign, and
 lets go at the end marker. `ctest` runs it.

@@ -1,6 +1,6 @@
 """Draws the program icon, a small Mondrian composition, as a Windows .ico.
 
-    python tools/make_icon.py app/platform/windows/mondrian.ico
+    python scripts/make_icon.py desktop_app/platform/windows/mondrian.ico
 
 Needs only the standard library. Each size is drawn on its own pixel grid, so
 the black lines stay sharp, and stored as PNG inside the .ico (Windows Vista

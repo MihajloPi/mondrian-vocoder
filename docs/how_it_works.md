@@ -138,7 +138,7 @@ the receiver find a signal up to about ±200 Hz off tune without help.
 
 ## The receiver
 
-The receiver lives in `c/rx.inc`. It takes plain audio from the radio at 8 kHz, at any level
+The receiver lives in `src/rx.inc`. It takes plain audio from the radio at 8 kHz, at any level
 that does not clip.
 
 ### Acquisition
@@ -290,8 +290,8 @@ PyTorch networks are not in this repository.
 
 | | |
 |---|---|
-| `c/mondrian.c` | numerology, FFT, the network layers, encoder, decoder, harmonic source, station ID packing, transmitter, loading the weights |
-| `c/rx.inc` | acquisition, tracking, equalizer, end marker, station ID decoding, the display data |
-| `c/chansim.c` | the HF channel simulator used by the tests and the desktop app (not part of the codec) |
-| `mondrian/waveform.py`, `modem.py`, `ident.py` | the signal and its receiver in Python (NumPy and PyTorch), as a reference; the speech networks are only in the C |
+| `src/mondrian.c` | numerology, FFT, the network layers, encoder, decoder, harmonic source, station ID packing, transmitter, loading the weights |
+| `src/rx.inc` | acquisition, tracking, equalizer, end marker, station ID decoding, the display data |
+| `src/chansim.c` | the HF channel simulator used by the tests and the desktop app (not part of the codec) |
+| `scripts/mondrian/waveform.py`, `modem.py`, `ident.py` | the signal and its receiver in Python (NumPy and PyTorch), as a reference; the speech networks are only in the C |
 | `docs/waveform.md` | the signal, normatively |

@@ -110,7 +110,7 @@ and makes it harder to decode.
 
 ### Microphone
 
-An ordinary voice recording level: peaks well below full scale. `example/speech.wav` peaks at
+An ordinary voice recording level: peaks well below full scale. `examples/speech.wav` peaks at
 -9 dBFS. Turn off the computer's own noise suppression and automatic gain for the microphone,
 if they change the character of the voice. A headset avoids picking up the received speech.
 

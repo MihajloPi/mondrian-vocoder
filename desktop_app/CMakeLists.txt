@@ -67,7 +67,7 @@ FetchContent_Declare(miniaudio
   SOURCE_SUBDIR _none_)
 FetchContent_MakeAvailable(miniaudio)
 
-add_library(miniaudio STATIC src/miniaudio_impl.c)
+add_library(miniaudio STATIC miniaudio_impl.c)
 target_include_directories(miniaudio PUBLIC ${miniaudio_SOURCE_DIR})
 target_compile_definitions(miniaudio PUBLIC MA_NO_ENGINE MA_NO_NODE_GRAPH MA_NO_RESOURCE_MANAGER MA_NO_GENERATION)
 if(MSVC)
@@ -87,14 +87,14 @@ endif()
 
 # ---------------------------------------------------------------------- app
 set(APP_SOURCES
-  src/main.cpp
-  src/ui.cpp src/ui.h
-  src/engine.cpp src/engine.h
-  src/ring.h
-  src/ptt.cpp src/ptt.h
-  src/settings.cpp src/settings.h)
+  main.cpp
+  ui.cpp ui.h
+  engine.cpp engine.h
+  ring.h
+  ptt.cpp ptt.h
+  settings.cpp settings.h)
 
-set(MONDRIAN_EXAMPLE "${PROJECT_SOURCE_DIR}/example/speech.wav")
+set(MONDRIAN_EXAMPLE "${PROJECT_SOURCE_DIR}/examples/speech.wav")
 
 if(WIN32)
   # Icon and version information.
@@ -168,7 +168,7 @@ if(NOT APPLE)
 endif()
 
 if(BUILD_TESTING)
-  add_test(NAME desktop_engine COMMAND mondrian_app --self-test "${PROJECT_SOURCE_DIR}/example/speech.wav"
+  add_test(NAME desktop_engine COMMAND mondrian_app --self-test "${PROJECT_SOURCE_DIR}/examples/speech.wav"
                                                    --weights "${MONDRIAN_WEIGHTS}")
   set_tests_properties(desktop_engine PROPERTIES PASS_REGULAR_EXPRESSION "PASS" FAIL_REGULAR_EXPRESSION "FAIL" TIMEOUT 60)
 endif()

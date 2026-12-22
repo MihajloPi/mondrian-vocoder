@@ -53,10 +53,10 @@ function(mondrian_fast target)
 endfunction()
 
 # ---------------------------------------------------------------- the library
-add_library(mondrian STATIC c/mondrian.c c/mondrian.h c/rx.inc)
+add_library(mondrian STATIC src/mondrian.c include/mondrian.h src/rx.inc)
 add_library(mondrian::mondrian ALIAS mondrian)
 target_include_directories(mondrian PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/c>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
 set_target_properties(mondrian PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
 mondrian_fast(mondrian)
@@ -68,10 +68,10 @@ endif()
 # The same library, shared, for programs in other languages (Python ctypes,
 # C#, Rust ...). Every mondrian_* function is exported, also from a DLL.
 if(MONDRIAN_SHARED)
-  add_library(mondrian_shared SHARED c/mondrian.c c/mondrian.h c/rx.inc)
+  add_library(mondrian_shared SHARED src/mondrian.c include/mondrian.h src/rx.inc)
   add_library(mondrian::shared ALIAS mondrian_shared)
   target_include_directories(mondrian_shared PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/c>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>)
   set_target_properties(mondrian_shared PROPERTIES
     C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
@@ -86,9 +86,9 @@ if(MONDRIAN_SHARED)
 endif()
 
 # The HF channel simulator: not part of the codec, used by tests and the app.
-add_library(mondrian_chansim STATIC c/chansim.c c/chansim.h)
+add_library(mondrian_chansim STATIC src/chansim.c include/chansim.h)
 add_library(mondrian::chansim ALIAS mondrian_chansim)
-target_include_directories(mondrian_chansim PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/c>)
+target_include_directories(mondrian_chansim PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 set_target_properties(mondrian_chansim PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
 mondrian_fast(mondrian_chansim)
 if(MATH_LIBRARY)
@@ -104,12 +104,12 @@ if(MONDRIAN_BUILD_TOOLS)
     target_link_libraries(${name} PRIVATE mondrian)
   endfunction()
 
-  mondrian_tool(mondrian_cli c/mondrian_cli.c)
+  mondrian_tool(mondrian_cli src/mondrian_cli.c)
   set_target_properties(mondrian_cli PROPERTIES OUTPUT_NAME mondrian)
-  mondrian_tool(test_mondrian c/test_mondrian.c)
-  mondrian_tool(latency_test c/latency_test.c)
-  mondrian_tool(lock_test c/lock_test.c)
-  mondrian_tool(rekey_test c/rekey_test.c)
+  mondrian_tool(test_mondrian tests/test_mondrian.c)
+  mondrian_tool(latency_test tests/latency_test.c)
+  mondrian_tool(lock_test tests/lock_test.c)
+  mondrian_tool(rekey_test tests/rekey_test.c)
   mondrian_tool(mondrian_example_loopback examples/loopback.c)
   target_link_libraries(lock_test PRIVATE mondrian_chansim)
   target_link_libraries(rekey_test PRIVATE mondrian_chansim)
@@ -118,18 +118,18 @@ if(MONDRIAN_BUILD_TOOLS)
   if(BUILD_TESTING)
     # The C library against reference vectors from the Python original.
     add_test(NAME reference_vectors
-             COMMAND test_mondrian "${MONDRIAN_WEIGHTS}" "${CMAKE_CURRENT_SOURCE_DIR}/c/testdata")
+             COMMAND test_mondrian "${MONDRIAN_WEIGHTS}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/testdata")
     set_tests_properties(reference_vectors PROPERTIES PASS_REGULAR_EXPRESSION "PASS" FAIL_REGULAR_EXPRESSION "FAIL")
     # The library example, streaming in 20 ms blocks.
     add_test(NAME example_loopback
-             COMMAND mondrian_example_loopback "${MONDRIAN_WEIGHTS}" "${CMAKE_CURRENT_SOURCE_DIR}/c/testdata/speech.f32"
+             COMMAND mondrian_example_loopback "${MONDRIAN_WEIGHTS}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/testdata/speech.f32"
                      "${CMAKE_CURRENT_BINARY_DIR}/loopback_out.f32")
     # WAV in, over the air (no channel), WAV out: the receiver must lock and read the callsign.
     add_test(NAME wav_round_trip
              COMMAND ${CMAKE_COMMAND}
                -DCLI=$<TARGET_FILE:mondrian_cli>
                -DWEIGHTS=${MONDRIAN_WEIGHTS}
-               -DSPEECH=${CMAKE_CURRENT_SOURCE_DIR}/example/speech.wav
+               -DSPEECH=${CMAKE_CURRENT_SOURCE_DIR}/examples/speech.wav
                -DWORK=${CMAKE_CURRENT_BINARY_DIR}/round_trip
                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/round_trip.cmake)
   endif()
@@ -137,13 +137,13 @@ endif()
 
 # ---------------------------------------------------------------- desktop app
 if(MONDRIAN_BUILD_APP)
-  add_subdirectory(app)
+  add_subdirectory(desktop_app)
 endif()
 
 # -------------------------------------------------------------------- install
 # Components, so the Windows installer can offer them separately:
 #   runtime  the model and the documentation (always installed)
-#   app      the desktop app (app/CMakeLists.txt)
+#   app      the desktop app (desktop_app/CMakeLists.txt)
 #   tools    the command-line tool
 #   dev      header and libraries, for your own programs
 include(GNUInstallDirs)
@@ -154,12 +154,12 @@ if(MONDRIAN_SHARED)
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT dev
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT dev)
 endif()
-install(FILES c/mondrian.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT dev)
+install(FILES include/mondrian.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT dev)
 if(MONDRIAN_BUILD_TOOLS)
   install(TARGETS mondrian_cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT tools)
 endif()
 # The weights: beside the programs on Windows, in share/ on Linux, inside the
-# app bundle on macOS (see app/), or in share/ when there is no app.
+# app bundle on macOS (see desktop_app/), or in share/ when there is no app.
 if(WIN32)
   install(FILES "${MONDRIAN_WEIGHTS}" DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT runtime)
 elseif(NOT APPLE OR NOT MONDRIAN_BUILD_APP)

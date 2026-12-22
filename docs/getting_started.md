@@ -86,7 +86,7 @@ The command-line tool turns speech into the audio a radio would send, and that a
 speech:
 
 ```sh
-build/bin/mondrian tx weights/mondrian.bin example/speech.wav onair.wav W1AW FN31
+build/bin/mondrian tx weights/mondrian.bin examples/speech.wav onair.wav W1AW FN31
 build/bin/mondrian rx weights/mondrian.bin onair.wav heard.wav
 ```
 
@@ -99,7 +99,7 @@ mean SNR while locked 22.0 dB, last offset +0.0 Hz, station W1AW FN31
 
 - **`onair.wav`** is 8 kHz audio: what you would feed into an SSB transmitter. Opened in an
   audio editor, its spectrum fills 350 to 2650 Hz.
-- **`heard.wav`** is the decoded 16 kHz speech. Listen to it next to `example/speech.wav`.
+- **`heard.wav`** is the decoded 16 kHz speech. Listen to it next to `examples/speech.wav`.
 
 There was no noise between the two, so this is the best the system can sound. To hear it on a
 poor channel, use the simulator in the desktop app (step 4), or `lock_test` and `rekey_test`
@@ -130,7 +130,7 @@ for the microphone the first time.
    under **Stations heard**.
 
 No microphone? Under Settings > What to transmit, choose *Sound file, looped*. The default is
-`example/speech.wav`.
+`examples/speech.wav`.
 
 When you are ready for a real radio, read [on_the_air.md](on_the_air.md), then switch the app
 to **Radio** mode. All of the app is described in [desktop.md](desktop.md).

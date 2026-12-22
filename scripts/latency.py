@@ -2,9 +2,9 @@
 """Streaming latency of the C library, measured. Runs latency_test on a
 speech file and reports the delay from a sound going into the transmitter to
 the same sound coming out of the receiver, with nothing in between.
-usage: tools/latency.py WEIGHTS.bin speech16k.wav [BLOCK ...]
-Looks for latency_test in build/bin (cmake -B build), or set MONDRIAN_BIN to
-its folder.
+usage: scripts/latency.py WEIGHTS.bin speech16k.wav [BLOCK ...]
+Looks for latency_test in build/bin (CMake) or build (make), or set
+MONDRIAN_BIN to its folder.
 """
 import os
 import subprocess
@@ -22,13 +22,14 @@ def latency_test():
     dirs = [
         os.environ.get("MONDRIAN_BIN", ""),
         os.path.join(HERE, "../build/bin"),
-        os.path.join(HERE, "../build/bin/Release")
+        os.path.join(HERE, "../build/bin/Release"),
+        os.path.join(HERE, "../build"),  # make
     ]
     for d in dirs:
         if d and os.path.isfile(os.path.join(d, exe)):
             return os.path.join(d, exe)
     sys.exit("latency_test not found: build with cmake -B build && "
-             "cmake --build build, or set MONDRIAN_BIN")
+             "cmake --build build, or make, or set MONDRIAN_BIN")
 
 
 def envelope(x, hop=16):

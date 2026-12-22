@@ -5,7 +5,7 @@
  *   loopback WEIGHTS in.f32 out.f32
  *
  * in.f32 and out.f32 are raw 32-bit float, mono, 16 kHz. Build:
- *   cc -O3 -ffast-math -Ic examples/loopback.c c/mondrian.c -lm -o loopback
+ *   cc -O3 -ffast-math -Iinclude examples/loopback.c src/mondrian.c -lm -o loopback
  * or with CMake: the target mondrian_example_loopback. */
 #include <stdio.h>
 #include <string.h>

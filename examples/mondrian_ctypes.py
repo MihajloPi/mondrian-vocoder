@@ -8,7 +8,7 @@ which gives build/lib/libmondrian.so (Linux), build/lib/libmondrian.dylib
 
 Then, on a 16 kHz 16-bit mono WAV file:
     python examples/mondrian_ctypes.py LIBRARY weights/mondrian.bin \
-        example/speech.wav out.wav
+        examples/speech.wav out.wav
 
 It sends the speech through the transmitter and straight into the receiver,
 and writes what the receiver decodes. Needs NumPy.
