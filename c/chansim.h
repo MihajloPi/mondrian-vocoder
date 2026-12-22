@@ -1,6 +1,11 @@
 /* Simple HF channel simulator for demos and tests (not part of the codec). */
 #ifndef MONDRIAN_CHANSIM_H
 #define MONDRIAN_CHANSIM_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct chansim chansim_t;
 chansim_t *chansim_open(unsigned seed);
 void chansim_close(chansim_t *c);
@@ -12,4 +17,8 @@ void chansim_set(chansim_t *c, float snr_db, float doppler_hz, float delay_ms, f
 void chansim_filter(chansim_t *c, float lo_hz, float hi_hz);
 /* Process 8 kHz audio in place. */
 void chansim_run(chansim_t *c, float *x, int n);
+
+#ifdef __cplusplus
+}
+#endif
 #endif

@@ -118,6 +118,24 @@ static float dot(const float *restrict a, const float *restrict b, int n) {
     for (; i < n; i++) t += a[i] * b[i];
     return t;
 }
+#elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_AMD64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1))
+/* The same eight sums with SSE, for MSVC, which has no vector extensions. */
+#include <xmmintrin.h>
+static float dot(const float *restrict a, const float *restrict b, int n) {
+    __m128 s[8];
+    int i = 0;
+    for (int k = 0; k < 8; k++) s[k] = _mm_setzero_ps();
+    for (; i + 31 < n; i += 32)
+        for (int k = 0; k < 8; k++)
+            s[k] = _mm_add_ps(s[k], _mm_mul_ps(_mm_loadu_ps(a + i + 4 * k), _mm_loadu_ps(b + i + 4 * k)));
+    __m128 r = s[1];
+    for (int k = 2; k < 8; k++) r = _mm_add_ps(r, s[k]);
+    float v[4];
+    _mm_storeu_ps(v, _mm_add_ps(s[0], r));
+    float t = v[0] + v[1] + v[2] + v[3];
+    for (; i < n; i++) t += a[i] * b[i];
+    return t;
+}
 #else
 static float dot(const float *restrict a, const float *restrict b, int n) {
     float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
