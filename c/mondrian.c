@@ -11,6 +11,11 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+/* MSVC's C compiler spells the C99 keyword its own way unless in C11 mode. */
+#if defined(_MSC_VER) && !defined(__clang__) && (!defined(__STDC_VERSION__) || __STDC_VERSION__ < 201112L)
+#define restrict __restrict
+#endif
+
 /* ------------------------------------------------------------ numerology */
 #define FS 8000
 #define NFFT 160
