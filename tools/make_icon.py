@@ -34,8 +34,8 @@ SIZES = [16, 24, 32, 48, 64, 128, 256]
 
 
 def draw(n):
-    w = max(1, round(n * 0.055))          # line width
-    frame = max(1, round(n * 0.04))       # outer black frame
+    w = max(1, round(n * 0.055))  # line width
+    frame = max(1, round(n * 0.04))  # outer black frame
     px = [[PAPER] * n for _ in range(n)]
 
     def fill(x0, y0, x1, y1, c):
@@ -61,13 +61,17 @@ def draw(n):
 
 def png(px):
     n = len(px)
-    raw = b"".join(b"\x00" + bytes(v for p in row for v in (*p, 255)) for row in px)
+    raw = b"".join(
+        b"\x00" + bytes(v for p in row for v in (*p, 255)) for row in px)
 
     def chunk(tag, data):
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(
+            ">I",
+            zlib.crc32(tag + data) & 0xFFFFFFFF)
 
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 6, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+    return (b"\x89PNG\r\n\x1a\n" +
+            chunk(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 6, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
 def ico(images):
@@ -75,7 +79,8 @@ def ico(images):
     offset = 6 + 16 * len(images)
     entries, data = b"", b""
     for n, blob in images:
-        entries += struct.pack("<BBBBHHII", n % 256, n % 256, 0, 0, 1, 32, len(blob), offset + len(data))
+        entries += struct.pack("<BBBBHHII", n % 256, n % 256, 0, 0, 1, 32,
+                               len(blob), offset + len(data))
         data += blob
     return head + entries + data
 

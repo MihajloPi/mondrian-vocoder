@@ -16,11 +16,12 @@ import numpy as np
 
 BLOCK = 120
 NINFO, NCRC = 43, 11
-SYNC = np.array([1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1], np.int8)      # low autocorrelation
+SYNC = np.array([1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1],
+                np.int8)  # low autocorrelation
 POLYS = (0o133, 0o171)
 K = 7
-CRC_POLY = 0x385                                                    # x^11 + x^9 + x^8 + x^7 + x^2 + 1
-PERM = (np.arange(BLOCK) * 49) % BLOCK                              # 49 is coprime with 120
+CRC_POLY = 0x385  # x^11 + x^9 + x^8 + x^7 + x^2 + 1
+PERM = (np.arange(BLOCK) * 49) % BLOCK  # 49 is coprime with 120
 
 A1 = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 A2 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -69,7 +70,7 @@ def unpack_call(n):
 def pack_grid(grid):
     g = grid.upper().strip()
     if not g:
-        return 32400                       # "no grid"
+        return 32400  # "no grid"
     return ((ord(g[0]) - 65) * 18 + (ord(g[1]) - 65)) * 100 + int(g[2:4])
 
 
@@ -96,7 +97,8 @@ def crc(bits):
         r ^= int(b) << (NCRC - 1)
         r = ((r << 1) ^ CRC_POLY) if r & (1 << (NCRC - 1)) else (r << 1)
         r &= (1 << NCRC) - 1
-    return _bits(r ^ 0x5A5, NCRC)       # so that all zeros (idle) is not a valid block
+    return _bits(r ^ 0x5A5,
+                 NCRC)  # so that all zeros (idle) is not a valid block
 
 
 def _conv(bits):
@@ -116,15 +118,20 @@ def _conv(bits):
 
 def encode(call, grid=""):
     """-> 120 channel symbols in +-1, in transmit order (3 per modem frame)."""
-    info = np.concatenate([_bits(pack_call(call), 28), _bits(pack_grid(grid), 15)])
+    info = np.concatenate(
+        [_bits(pack_call(call), 28),
+         _bits(pack_grid(grid), 15)])
     cw = np.concatenate([SYNC, _conv(np.concatenate([info, crc(info)]))])
     tx = np.zeros(BLOCK, np.int8)
     tx[PERM] = cw
-    return 1.0 - 2.0 * tx                  # bit 0 -> +1, bit 1 -> -1
+    return 1.0 - 2.0 * tx  # bit 0 -> +1, bit 1 -> -1
 
 
 _NEXT = np.array([[((s << 1) | b) & 0x3F for b in (0, 1)] for s in range(64)])
-_OUT = np.array([[[bin(((s << 1) | b) & p).count("1") & 1 for p in POLYS] for b in (0, 1)] for s in range(64)])
+_OUT = np.array([[[bin(((s << 1) | b) & p).count("1") & 1
+                   for p in POLYS]
+                  for b in (0, 1)]
+                 for s in range(64)])
 
 
 def _viterbi_tb(llr, wraps=3):
@@ -134,9 +141,9 @@ def _viterbi_tb(llr, wraps=3):
     l = np.tile(llr.reshape(n, 2), (wraps, 1))
     metric = np.zeros(64)
     back = np.zeros((wraps * n, 64), np.int8)
-    sgn = 1.0 - 2.0 * _OUT                                   # (64, 2, 2) expected signs
+    sgn = 1.0 - 2.0 * _OUT  # (64, 2, 2) expected signs
     for t in range(wraps * n):
-        bm = sgn[:, :, 0] * l[t, 0] + sgn[:, :, 1] * l[t, 1]   # (state, input)
+        bm = sgn[:, :, 0] * l[t, 0] + sgn[:, :, 1] * l[t, 1]  # (state, input)
         cand = metric[:, None] + bm
         new = np.full(64, -1e18)
         for b in (0, 1):

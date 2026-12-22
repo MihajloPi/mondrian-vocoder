@@ -127,7 +127,7 @@ afresh.
 | `app/src/settings.cpp` | settings and the places files live on each system |
 
 The sound callbacks only move samples in and out of queues. A single worker thread owns the
-`mondrian_t` and does all the coding, every 5 ms, as [library.md](library.md) asks. The receiver's
+`Mondrian` and does all the coding, every 5 ms, as [library.md](library.md) asks. The receiver's
 output plays through a 100 ms cushion, because speech comes out of it in 120 ms lumps.
 
 `mondrian-desktop --self-test example/speech.wav` checks the whole engine without opening a

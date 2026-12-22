@@ -182,16 +182,16 @@ marker and another starts straight away, it moves to the new one in about
 ```c
 #include "mondrian.h"
 
-mondrian_t *m = mondrian_open("weights/mondrian.bin");
+Mondrian *m = MondrianOpen("weights/mondrian.bin");
 
 /* transmit: 16 kHz speech in, 8 kHz audio for the radio out */
-mondrian_tx_set_id(m, "W1AW", "FN31");
-n = mondrian_tx(m, speech, count, modem);
-n = mondrian_tx_end(m, modem);                      /* when you stop talking */
+MondrianTxSetId(m, "W1AW", "FN31");
+n = MondrianTx(m, speech, count, modem);
+n = MondrianTxEnd(m, modem);                      /* when you stop talking */
 
 /* receive: 8 kHz audio from the radio in, 16 kHz speech out */
-n = mondrian_rx(m, modem, count, speech);           /* 0 while there is no signal */
-mondrian_rx_status(m, &status);                     /* lock, SNR, tuning, callsign */
+n = MondrianRx(m, modem, count, speech);           /* 0 while there is no signal */
+MondrianRxStatus(m, &status);                     /* lock, SNR, tuning, callsign */
 ```
 
 With CMake, `add_subdirectory` this repository and link `mondrian::mondrian`. Without it,
