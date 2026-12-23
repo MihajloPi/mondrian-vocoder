@@ -119,12 +119,12 @@ afresh.
 
 | File | |
 |---|---|
-| `desktop_app/engine.cpp` | sound devices, the codec on one worker thread, PTT, the simulator, the spectrum, recording |
-| `desktop_app/ring.h` | the lock-free queues between the sound callbacks and the worker |
-| `desktop_app/ptt.cpp` | serial-port PTT, Windows and POSIX |
-| `desktop_app/ui.cpp` | the windows |
-| `desktop_app/main.cpp` | GLFW, OpenGL, fonts, the theme, `--self-test` |
-| `desktop_app/settings.cpp` | settings and the places files live on each system |
+| `desktop_app/src/engine.cpp` | sound devices, the codec on one worker thread, PTT, the simulator, the spectrum, recording |
+| `desktop_app/include/ring.h` | the lock-free queues between the sound callbacks and the worker |
+| `desktop_app/src/ptt.cpp` | serial-port PTT, Windows and POSIX |
+| `desktop_app/src/ui.cpp` | the windows |
+| `desktop_app/src/main.cpp` | GLFW, OpenGL, fonts, the theme, `--self-test` |
+| `desktop_app/src/settings.cpp` | settings and the places files live on each system |
 
 The sound callbacks only move samples in and out of queues. A single worker thread owns the
 `Mondrian` and does all the coding, every 5 ms, as [library.md](library.md) asks. The receiver's

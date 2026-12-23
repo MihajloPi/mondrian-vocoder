@@ -368,8 +368,8 @@ flowchart LR
 - **Prefill the radio's output** in the same way at the start of a transmission. The stream
   to the radio may not have gaps.
 
-The desktop app does exactly this. [`desktop_app/engine.cpp`](../desktop_app/engine.cpp) and
-[`desktop_app/ring.h`](../desktop_app/ring.h) are a complete, portable implementation you can
+The desktop app does exactly this. [`desktop_app/src/engine.cpp`](../desktop_app/src/engine.cpp) and
+[`desktop_app/include/ring.h`](../desktop_app/include/ring.h) are a complete, portable implementation you can
 copy: the queues, the worker, push to talk, the speaker's cushion, and the end of
 transmission.
 

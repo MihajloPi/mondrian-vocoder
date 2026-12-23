@@ -67,7 +67,7 @@ FetchContent_Declare(miniaudio
   SOURCE_SUBDIR _none_)
 FetchContent_MakeAvailable(miniaudio)
 
-add_library(miniaudio STATIC miniaudio_impl.c)
+add_library(miniaudio STATIC src/miniaudio_impl.c)
 target_include_directories(miniaudio PUBLIC ${miniaudio_SOURCE_DIR})
 target_compile_definitions(miniaudio PUBLIC MA_NO_ENGINE MA_NO_NODE_GRAPH MA_NO_RESOURCE_MANAGER MA_NO_GENERATION)
 if(MSVC)
@@ -87,12 +87,12 @@ endif()
 
 # ---------------------------------------------------------------------- app
 set(APP_SOURCES
-  main.cpp
-  ui.cpp ui.h
-  engine.cpp engine.h
-  ring.h
-  ptt.cpp ptt.h
-  settings.cpp settings.h)
+  src/main.cpp
+  src/ui.cpp include/ui.h
+  src/engine.cpp include/engine.h
+  include/ring.h
+  src/ptt.cpp include/ptt.h
+  src/settings.cpp include/settings.h)
 
 set(MONDRIAN_EXAMPLE "${PROJECT_SOURCE_DIR}/examples/speech.wav")
 
@@ -129,6 +129,7 @@ if(APPLE)
 endif()
 
 add_executable(mondrian_app WIN32 MACOSX_BUNDLE ${APP_SOURCES})
+target_include_directories(mondrian_app PRIVATE include)
 target_link_libraries(mondrian_app PRIVATE mondrian mondrian_chansim imgui miniaudio)
 if(WIN32)
   target_link_libraries(mondrian_app PRIVATE shell32 ole32)
