@@ -165,7 +165,8 @@ Listen, Mondrian or Lite at both ends:
 | Japanese woman, 0 dB | [WAV](docs/audio/japanese_woman_0dB_mondrian.wav) | [WAV](docs/audio/japanese_woman_0dB_lite.wav) |
 | Japanese woman, 5 dB, fading | [WAV](docs/audio/japanese_woman_5dB_fading_mondrian.wav) | [WAV](docs/audio/japanese_woman_5dB_fading_lite.wav) |
 
-Lite has not been on the air yet, and has only been timed on an Apple M5 Max.
+Lite has been tested on the air, and it sounds great. Its speed has only been measured on an
+Apple M5 Max.
 
 ## The signal
 

@@ -239,7 +239,8 @@ tables above.
 | 15 | 2.79 / 1.97 | 2.81 / 1.98 | 2.69 / 1.85 | 2.70 / 1.85 |
 | 20 | 2.87 / 2.06 | 2.85 / 2.02 | 2.73 / 1.88 | 2.75 / 1.88 |
 
-Every pairing locked and read the callsign as often as Mondrian at both ends (12 clips, 5 conditions). Not measured: Lite on the air, and on any processor
+Every pairing locked and read the callsign as often as Mondrian at both ends (12 clips, 5 conditions). Lite has been tested on the air and sounds great; its speed has not been
+measured on any processor
 but an Apple M5 Max.
 
 ## Not done yet
