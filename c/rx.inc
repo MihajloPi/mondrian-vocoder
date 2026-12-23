@@ -47,6 +47,9 @@ typedef struct {
     float *metric;                /* 2 x PERIOD */
 
     int sync, lost, frame, have_prev;
+    float pilot;                  /* latest pilot alone: signal over noise, linear */
+    float usual, vol;             /* see rx_gate() */
+    int gone, silent, mute;
     long fstart;                  /* absolute index where the current frame starts */
     long last_search;
     int searches;
@@ -216,6 +219,7 @@ static void rx_commit(rx_t *r, long fstart, double fo) {
     r->nco_n = r->fstart; r->nco_ph = 0;
     r->frame = 0; r->have_prev = 0; r->lost = 0; r->slip_votes = 0; r->ended = 0; r->bad = 0; r->cp_re = r->cp_im = 0; r->cp_n = 0; r->far = 0;
     r->s2 = 0; r->sig = 0;
+    r->usual = 0; r->vol = 1; r->gone = r->silent = r->mute = 0;
     memset(r->prof, 0, sizeof r->prof);
     memset(r->prof2, 0, sizeof r->prof2); r->bad_n = 0;
     memset(r->early, 0, sizeof r->early); r->early_n = 0;
@@ -345,6 +349,7 @@ static void rx_pilot(mondrian_t *m, rx_t *r, long s, int root, cpx *H, cpx *Hls)
     }
     float s2 = res / NC / (1.0f - tr / NC);
     sig /= NC;
+    r->pilot = (sig - s2) / (s2 + 1e-20f);
     if (r->s2 <= 0) { r->s2 = s2; r->sig = sig; }
     else { r->s2 += 0.15f * (s2 - r->s2); r->sig += 0.15f * (sig - r->sig); }
     float snr_db = 10.0f * log10f(fmaxf((r->sig - r->s2) / r->s2, 1e-3f));
@@ -424,6 +429,33 @@ static void rx_cp_corr(rx_t *r, long s, double *cr, double *ci) {
     *cr = ar * cos(w) + ai * sin(w); *ci = ai * cos(w) - ar * sin(w);
 }
 
+/* A transmission normally ends with a marker. If that is lost, the lock is kept
+ * for a while, as the signal may only be fading, and the decoder would turn the
+ * noise into voice-like sound. So the sound is turned off when the pilots are
+ * gone. `now` is one pilot's signal over noise: without a signal it stays under
+ * PILOT_NONE 19 times in 20. A signal that was strong is believed gone at once,
+ * others after two pilots, a weak one after three. Returns 1 when it has been gone long enough to
+ * give up the lock. */
+#define PILOT_NONE 0.3f
+#define PILOT_SURE 0.6f
+#define PILOT_STRONG 30.0f        /* about 14 dB SNR */
+#define PILOT_WEAK 4.0f           /* about 5 dB */
+#define SILENT_FRAMES 16          /* 1.9 s */
+static int rx_gate(rx_t *r, float now, float *out, int n) {
+    if (now < PILOT_NONE) { r->gone++; r->silent++; }
+    else {
+        if (!r->mute || now > PILOT_SURE) { r->gone = 0; r->silent = 0; r->mute = 0; }
+        r->usual += 0.15f * (now - r->usual);
+    }
+    if (r->gone >= (r->usual > PILOT_STRONG ? 1 : r->usual > PILOT_WEAK ? 2 : 3)) r->mute = 1;
+    const float to = r->mute ? 0.0f : 1.0f, by = 1.0f / 160;  /* over 10 ms */
+    for (int i = 0; i < n; i++) {
+        r->vol = r->vol < to ? fminf(r->vol + by, to) : fmaxf(r->vol - by, to);
+        out[i] *= r->vol;
+    }
+    return r->silent >= SILENT_FRAMES;
+}
+
 /* Process one frame (pilot, 4 data symbols, next pilot). Returns speech samples. */
 static int rx_frame(mondrian_t *m, rx_t *r, float *out) {
     cpx Hn[NC], Hb[NC], Y[NC];
@@ -445,6 +477,7 @@ static int rx_frame(mondrian_t *m, rx_t *r, float *out) {
     }
     if (marks == 2) { r->sync = 0; r->last_search = r->fstart + 3 * NSYM; r->fresh = r->fstart + 4 * NSYM; r->ended = 1; dec_reset(m); return 0; }
     rx_pilot(m, r, r->fstart + FRAME, root ^ 1, Hn, Hb);
+    const float now = r->pilot;
     float rr = 0, ri = 0;
     for (int k = 0; k < NC; k++) {                 /* common rotation between the pilots */
         rr += Hn[k].re * r->Hprev[k].re + Hn[k].im * r->Hprev[k].im;
@@ -472,6 +505,7 @@ static int rx_frame(mondrian_t *m, rx_t *r, float *out) {
         }
         nout += mondrian_decode_frame(m, sym, csi, out + nout);
     }
+    const int over = rx_gate(r, now, out, nout);
     for (int k = 0; k < NC; k++)
         r->car_snr[k] = 10.0f * log10f((Hn[k].re * Hn[k].re + Hn[k].im * Hn[k].im) / s2 + 1e-6f);
     for (int b = 0; b < NSLOT; b++) r->id_acc[(r->id_n + b) % ID_BLOCK] += llr[b];
@@ -547,7 +581,7 @@ static int rx_frame(mondrian_t *m, rx_t *r, float *out) {
         }
     }
     r->lost = snr_db < -7.0f ? r->lost + 1 : 0;
-    if (r->lost > LOST_FRAMES) { r->sync = 0; r->last_search = r->base + r->len; r->fresh = r->fstart; dec_reset(m); }
+    if (r->lost > LOST_FRAMES || over) { r->sync = 0; r->last_search = r->base + r->len; r->fresh = r->fstart; dec_reset(m); }
     return nout;
 }
 

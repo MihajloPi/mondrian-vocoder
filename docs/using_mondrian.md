@@ -9,9 +9,17 @@ is 8 kHz mono float: ordinary audio, into and out of an SSB radio.
   includes `rx.inc`.
 - Compile with `-O3 -ffast-math`, in debug builds too: without optimisation it is
   several times slower.
-- Ship `weights/mondrian.bin` (15 MB, 8-bit, 32-bit in memory) with your program and give its path to
-  `mondrian_open`, which returns NULL if it cannot read it.
-- **Both ends need the same model.** Its 8-bit and 32-bit files work together.
+- Ship one weights file with your program and give its path to `mondrian_open`, which
+  returns NULL if it cannot read it:
+  - `weights/mondrian.bin`: Mondrian, 15 MB, 8-bit, about 67 MB of memory.
+  - `weights/mondrian_lite.bin`: Mondrian Lite, 3.2 MB, 8-bit, about 21 MB of memory and
+    about a quarter of the computing. For small processors.
+- **Any station understands any other** as long as the signal number is the same: Mondrian
+  and Mondrian Lite send the same signal, and the 8-bit and 32-bit files work together.
+  Nothing has to be set. Your program can offer both files, or open both and use one to
+  send and the other to receive.
+- The Lite file needs the library from 23 December 2026 or later; older copies refuse it
+  (`mondrian_open` returns NULL).
 
 ## Rules
 
