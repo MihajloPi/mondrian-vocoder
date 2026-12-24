@@ -30,6 +30,7 @@ rules, and complete examples in C, C++ and Python.
 | `c/mondrian.c` | the implementation; the only file you compile |
 | `c/rx.inc` | the receiver, included by `mondrian.c`; keep it next to it |
 | `weights/mondrian.bin` | the trained networks, 15 MB; read at run time, not compiled in |
+| `weights/mondrian_lite.bin` | Mondrian Lite: smaller networks for the same signal, 3.2 MB; use it in place of `mondrian.bin` |
 | `c/chansim.h`, `c/chansim.c` | optional: a simulated HF channel, for tests and demos |
 
 - **Plain C99.** It builds with GCC, Clang and MSVC, as C or from C++ (the header has
@@ -87,8 +88,8 @@ add_custom_command(TARGET my_program POST_BUILD
 | `MONDRIAN_BUILD_APP` | on when built on its own | the desktop app (downloads GLFW, Dear ImGui, miniaudio) |
 | `MONDRIAN_SHARED` | off | also a shared library, `mondrian::shared`, for other languages |
 
-`cmake --install build` puts `mondrian.h` in `include/`, the static library in `lib/`, and the
-weights in `share/mondrian/` (in `bin/` on Windows).
+`cmake --install build` puts `mondrian.h` in `include/`, the static library in `lib/`, and
+`mondrian.bin` in `share/mondrian/` (in `bin/` on Windows).
 
 ### Without CMake
 
@@ -144,9 +145,11 @@ and back.
 120 ms of that is the networks; the rest is framing. Sound cards and the radio add their own.
 
 **The weights.** `mondrian.bin` holds both networks and the receiver's channel-smoothing
-tables. The transmitter and the receiver must use the same model; its 8-bit and 32-bit files
-are interchangeable. It is read once by `mondrian_open` and expanded to 32-bit floats in
-memory, about 60 MB.
+tables. `mondrian_lite.bin` (Mondrian Lite) holds a smaller pair that needs about a quarter
+of the computing. Both make the same signal, in 8 or 32 bits, so the two ends may use
+different files. It is read once by `mondrian_open` and expanded to 32-bit floats in
+memory: about 60 MB, or 12 MB for Lite. To send with one size and receive with the other, open
+both.
 
 ## A first program
 
@@ -205,7 +208,7 @@ allocates, or does I/O, except `mondrian_open` and `mondrian_close`.
 mondrian_t *mondrian_open(const char *weights_path);
 ```
 Reads the weights file and sets up a transmitter and a receiver, both reset. Returns `NULL`
-if the file cannot be opened, is not a Mondrian model (it starts with `MDRN`; versions 2 to 4
+if the file cannot be opened, is not a Mondrian model (it starts with `MDRN`; versions 2 to 5
 are read), or is cut short. It takes a few hundredths of a second from a warm disk. The path
 is passed to `fopen`; on Windows that means the program's code page, so give programs that
 may meet non-ASCII paths a UTF-8 manifest, as the desktop app does.
@@ -257,8 +260,8 @@ int mondrian_tx_end(mondrian_t *m, float *out);
 Ends the transmission. It codes the half-filled frame (padded with silence) and completes the
 current 120 ms frame. Then it sends a closing pilot, the end marker that tells receivers to
 mute at once, and the filter's tail. Writes up to 2048 samples; returns how many. **Send all
-of them before un-keying**, or the last word is lost and receivers wait about 1.5 s to notice
-that the signal has gone. Call `mondrian_tx_reset` before transmitting again.
+of them before un-keying**, or the last word is lost and receivers need up to half a second to
+notice that the signal has gone. Call `mondrian_tx_reset` before transmitting again.
 
 ### Receiving
 
@@ -284,7 +287,8 @@ the number of speech samples written.
 - **Afterwards:** speech normally comes 1920 samples (120 ms) at a time, once per 960 modem
   samples.
 - **Losing the signal:** after the end marker, it stops at once. After a signal that just
-  fades away, it stops after about 1.5 s of nothing.
+  fades away, the speech turns to silence within about half a second, and the lock is given up
+  after 1.5 to 2 s of nothing.
 - **A new transmission:** if a different transmission (with other frame timing) replaces
   the current one without an end marker, it moves over to it in about 0.4 s.
 
@@ -587,13 +591,13 @@ are the same in every language.
 
 | | |
 |---|---|
-| Memory | about 67 MB per `mondrian_t`, almost all of it the weights as 32-bit floats |
+| Memory | about 67 MB per `mondrian_t` (21 MB with Mondrian Lite), most of it the weights as 32-bit floats |
 | Opening | a few hundredths of a second |
-| Apple M-series, one core | encoder 54× real time, decoder 17×: sending and receiving together about 8% of a core |
+| Apple M-series, one core | encoder 54× real time, decoder 17×: sending and receiving together about 8% of a core; Mondrian Lite needs about a quarter of that |
 | Raspberry Pi Compute Module 5 | receiving 28% of one core, sending 9% (measured before the inner loop was made faster) |
 | Per call | the transmitter codes 30 ms at a time; the receiver 120 ms (about 7 ms of computing on an M5 Max) |
 
-`c/test_mondrian` prints the encoder's and decoder's speed on your machine:
+`test_mondrian` prints the encoder's and decoder's speed on your machine:
 
 ```
 encoder   match  105.7 dB   11.8x real time
@@ -611,7 +615,7 @@ faster on the machine it is built on, but then the binary will not run on older 
 
 - **The signal.** It is specified in [waveform.md](waveform.md).
 - **Versions.** Two stations can talk when they use the same **signal number**. This
-  release is **Mondrian v1.0**: signal Mondrian 1, weights 1.0. The README's
+  release is **Mondrian v1.0**: signal Mondrian 1, weights 1.0 and Lite 1.0. The README's
   [Weights and compatibility](../README.md#weights-and-compatibility) section has the full table.
   - A new weights number after the point (1.1, 1.2) means a better receiver for the same
     signal: old and new still work together.
@@ -622,9 +626,11 @@ faster on the machine it is built on, but then the binary will not run on older 
   SHA-256 identifies it, and the README lists the checksums. Programs should show the user
   the signal number. The 8-bit and 32-bit files of one version are the same model and work
   together.
-- **The file format.** The weights file starts with `MDRN`, a version (2 to 4), and the
+- **The file format.** The weights file starts with `MDRN`, a version (2 to 5), and the
   network sizes. Version 4 stores each table as rows, columns and bits (32: floats; 8: one
-  float scale per row, then signed bytes). A file the library does not understand makes
+  float scale per row, then signed bytes). Version 5 (Mondrian Lite) adds one number to the
+  header, the decoder's width at 100 frames a second; libraries from before 23 December 2026
+  refuse it. A file the library does not understand makes
   `mondrian_open` return `NULL`; it never guesses.
 - **The API.** It is plain C with no version macro yet. Check the release notes when you
   update.
@@ -633,7 +639,7 @@ faster on the machine it is built on, but then the binary will not run on older 
 
 | Symptom | Likely cause |
 |---|---|
-| `mondrian_open` returns `NULL` | wrong path, or a damaged or truncated file (`mondrian.bin` is 15,475,052 bytes) |
+| `mondrian_open` returns `NULL` | wrong path, or a damaged or truncated file (`mondrian.bin` is 15,475,052 bytes, `mondrian_lite.bin` 3,180,484), or Lite weights with a library older than 23 December 2026 |
 | choppy or late speech | library called from the audio callback, or built without optimisation; no cushion before the speaker |
 | crash or garbage after `mondrian_rx` | `out` smaller than `MONDRIAN_RX_MAX_OUT(n)`: the burst at lock overruns it |
 | the last word of a transmission is missing | `mondrian_tx_end` not called, or the radio un-keyed before its output was played |

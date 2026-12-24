@@ -84,7 +84,7 @@ The encoder sees the speech as a short-time spectrum, not as vocoder parameters.
    - Four more ConvNeXt blocks run at 33 frames a second.
    - A final layer gives 88 numbers: **44 complex values per 30 ms**.
 
-About 4.1 million weights.
+About 4.1 million weights (0.4 million in [Mondrian Lite](#mondrian-lite)).
 
 ## The transmitter
 
@@ -181,7 +181,12 @@ For each 120 ms frame:
    drift, and steps back if a weaker earlier path appears.
 6. **End.**
    - Two end-marker symbols: the receiver mutes at once.
-   - 12 frames (about 1.5 s) with the SNR below -7 dB: it gives up.
+   - The pilots are gone, but no end marker came: the sound fades out over 10 ms, after one
+     pilot if the signal was strong, two if it was fair, three (about 0.4 s) if it was weak.
+     This keeps the decoder from turning noise into voice-like sound. The lock stays, as it
+     may be only a fade, and the sound returns with the signal.
+   - 12 frames (about 1.5 s) with the SNR below -7 dB, or 16 frames without pilots: it gives
+     up the lock.
 7. **A new transmission.** While locked, the short window keeps looking for a strong signal
    with other frame timing. Seen twice running, that is a new transmission (the old one was
    cut off without its end marker), and the receiver moves to it.
@@ -215,7 +220,7 @@ The decoder gets, every 30 ms, 44 equalized complex values and 44 channel-qualit
 4. **Synthesis.** Each 10 ms spectrum is transformed back (640 points, Hann window) and
    overlap-added into 16 kHz speech.
 
-About 11 million weights. In the clean-channel tests, the pitch of the output is within a
+About 11 million weights (2.6 million in [Mondrian Lite](#mondrian-lite)). In the clean-channel tests, the pitch of the output is within a
 median of 8.8 cents of the original.
 
 ## The station ID
@@ -266,6 +271,23 @@ analog SSB has a few tens of milliseconds and a mobile phone call commonly 150 t
 | Memory | 67 MB for a transmitter and a receiver |
 | Processor, Apple M-series | encoder 54× real time, decoder 17×: about 8% of one core for both directions |
 | Processor, Raspberry Pi CM5 | receiving 28% of one core, sending 9% (before the inner loop was made faster) |
+
+## Mondrian Lite
+
+`weights/mondrian_lite.bin` holds a second, smaller pair of networks for the same signal. The
+modem, the receiver and the station ID are the same code, so any mix of the two sizes works
+together. The networks have the same structure with narrower layers (the encoder is 64 wide
+instead of 256; the decoder 256 at 33 frames a second and 128 at 100, instead of 384), and the
+decoder has two blocks fewer.
+
+| | Mondrian | Lite |
+|---|---|---|
+| Weights, transmitter / receiver | 4.1 M / 11.0 M | 0.4 M / 2.6 M |
+| File, 8-bit | 15 MB | 3.2 MB |
+| Memory | 67 MB | 21 MB |
+| Encoder / decoder, AMD Ryzen 5 2600 (2018), Clang | about 13× / 4.7× real time | about 110× / 24× real time |
+
+The quality of each pairing is in [results.md](results.md#mondrian-lite).
 
 ## How it was trained
 

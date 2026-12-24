@@ -120,6 +120,9 @@ if(MONDRIAN_BUILD_TOOLS)
     add_test(NAME reference_vectors
              COMMAND test_mondrian "${MONDRIAN_WEIGHTS}" "${CMAKE_CURRENT_SOURCE_DIR}/c/testdata")
     set_tests_properties(reference_vectors PROPERTIES PASS_REGULAR_EXPRESSION "PASS" FAIL_REGULAR_EXPRESSION "FAIL")
+    add_test(NAME reference_vectors_lite
+             COMMAND test_mondrian "${CMAKE_CURRENT_SOURCE_DIR}/weights/mondrian_lite.bin" "${CMAKE_CURRENT_SOURCE_DIR}/c/testdata_lite")
+    set_tests_properties(reference_vectors_lite PROPERTIES PASS_REGULAR_EXPRESSION "PASS" FAIL_REGULAR_EXPRESSION "FAIL")
     # The library example, streaming in 20 ms blocks.
     add_test(NAME example_loopback
              COMMAND mondrian_example_loopback "${MONDRIAN_WEIGHTS}" "${CMAKE_CURRENT_SOURCE_DIR}/c/testdata/speech.f32"

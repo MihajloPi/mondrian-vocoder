@@ -18,7 +18,7 @@ digital vocoders.
 <p align="center"><i>The same sentence: the original, over SSB, over Mondrian. Click to hear it.</i></p>
 
 > [!NOTE]
-> Mondrian v1.0, library 0.2. The measurements on this page come from a simulated HF channel, and there has
+> Mondrian v1.0, now with Mondrian Lite. The measurements on this page come from a simulated HF channel, and there has
 > been no formal listening test.
 
 ## Why it is different
@@ -32,6 +32,7 @@ digital vocoders.
 | **Any SSB radio** | plain audio in and out, 350 to 2650 Hz |
 | **Short delay** | 330 ms from mouth to ear, plus the radio and sound card |
 | **Light** | about 8% of one core of an Apple M5 Max for both directions, 67 MB of memory |
+| **Or lighter** | [Mondrian Lite](#mondrian-lite-the-same-signal-on-a-small-processor): the same signal from a 3.2 MB weights file, a quarter of the work |
 
 ## How good is it?
 
@@ -112,6 +113,61 @@ lined up in time. Things to look for: the fine horizontal lines below 4 kHz
 are the harmonics of the voice, and the dark band near 5 kHz is a gap in
 this talker's original recording that a faithful system should keep.
 
+## Mondrian Lite: the same signal on a small processor
+
+Mondrian Lite is a second, smaller pair of networks for the same signal on the air. It is
+meant for small processors. You choose the size by the weights file you load; the C library
+is the same.
+
+| Weights file | Transmitter | Receiver | File size |
+|---|---|---|---|
+| `weights/mondrian.bin` | 4.1 M weights | 11.0 M weights | 15 MB |
+| `weights/mondrian_lite.bin` | 0.4 M weights | 2.6 M weights | 3.2 MB |
+
+**Mix and match.** Both sizes send and receive the same signal, so any station understands any
+other: a Lite station can talk to a full Mondrian station and back, with nothing to set. The
+receiver decides most of the sound; the Lite transmitter costs nothing measurable.
+
+### Quality for each pairing
+
+![Speech quality over signal strength for each pairing](docs/lite/pesq.png)
+
+Narrowband PESQ against the original recording, mean of 10 voices (six ham voices and four
+kept out of training), the C library over a simulated HF channel. SNR in 3 kHz. Higher is better.
+
+| Transmitter → receiver | -4 dB | 0 dB | 10 dB | 5 dB, fading 1 Hz, 2 ms | 5 dB, fading 2 Hz, 4 ms |
+|---|---|---|---|---|---|
+| Mondrian → Mondrian | 1.97 | 2.48 | 2.99 | 2.50 | 2.42 |
+| Lite → Mondrian | 2.00 | 2.48 | 2.99 | 2.53 | 2.39 |
+| Mondrian → Lite | 1.95 | 2.38 | 2.90 | 2.44 | 2.32 |
+| **Lite → Lite** | 1.96 | 2.42 | 2.89 | 2.44 | 2.35 |
+
+A Lite receiver scores about 0.1 lower on good signals and about the same on weak ones. Every
+pairing locks and reads the callsign as often as Mondrian at both ends. All the numbers are in [docs/results.md](docs/results.md#mondrian-lite).
+
+### Processing
+
+One core of an Apple M5 Max, this C library from the command line, milliseconds of processing
+per second of speech (60 s of speech):
+
+| | Mondrian | Lite | Lite needs |
+|---|---|---|---|
+| Transmit | 17 | 3.8 | about 1/4 |
+| Receive, searching included | 51 | 12.5 | about 1/4 |
+| Memory | 70 MB | 21 MB | about 1/3 |
+
+Listen, Mondrian or Lite at both ends:
+
+| | Mondrian | Mondrian Lite |
+|---|---|---|
+| Low-voiced man, 0 dB | [WAV](docs/audio/low_voiced_man_0dB_mondrian.wav) | [WAV](docs/audio/low_voiced_man_0dB_lite.wav) |
+| Low-voiced man, 5 dB, fading | [WAV](docs/audio/low_voiced_man_5dB_fading_mondrian.wav) | [WAV](docs/audio/low_voiced_man_5dB_fading_lite.wav) |
+| Japanese woman, 0 dB | [WAV](docs/audio/japanese_woman_0dB_mondrian.wav) | [WAV](docs/audio/japanese_woman_0dB_lite.wav) |
+| Japanese woman, 5 dB, fading | [WAV](docs/audio/japanese_woman_5dB_fading_mondrian.wav) | [WAV](docs/audio/japanese_woman_5dB_fading_lite.wav) |
+
+Lite has been tested on the air, and it sounds great. Its speed has only been measured on an
+Apple M5 Max.
+
 ## The signal
 
 | | |
@@ -176,6 +232,9 @@ estimate. While locked, the receiver also keeps looking for a strong signal
 with different frame timing: if a transmission is cut off without its end
 marker and another starts straight away, it moves to the new one in about
 0.4 s (worst seen 1 s). `rekey_test` measures that.
+If a transmission is cut off and nothing follows, the receiver turns the sound off
+when the pilots are gone, within about half a second, instead of turning the noise into
+voice-like sound.
 
 ## Use it
 
@@ -194,10 +253,13 @@ n = mondrian_rx(m, modem, count, speech);           /* 0 while there is no signa
 mondrian_rx_status(m, &status);                     /* lock, SNR, tuning, callsign */
 ```
 
+For Mondrian Lite, open `weights/mondrian_lite.bin` instead; nothing else changes.
+
 With CMake, `add_subdirectory` this repository and link `mondrian::mondrian`. Without it,
 compile `c/mondrian.c` with `-O3 -ffast-math` and link the maths library. See
 [docs/library.md](docs/library.md) for the whole API, buffers, threads and examples in C, C++
 and Python, and [docs/on_the_air.md](docs/on_the_air.md) for connecting a radio.
+[docs/using_mondrian.md](docs/using_mondrian.md) is the short version.
 
 Build everything with CMake 3.20 or later and any C99 compiler (GCC, Clang, MSVC):
 
@@ -216,7 +278,8 @@ build/bin/mondrian rx weights/mondrian.bin onair.wav out.wav
 ```
 
 `-DMONDRIAN_BUILD_APP=OFF` builds only the library and the command-line programs, with
-nothing downloaded.
+nothing downloaded. `make -C c` builds the command-line programs without CMake, and
+`make -C c check` tests them.
 
 Sending and receiving together take about 8% of one core of an Apple M5 Max, and 67 MB of
 memory.
@@ -227,7 +290,8 @@ memory.
 
 | Signal | Weights | Date | File | Works with |
 |---|---|---|---|---|
-| Mondrian 1 | 1.0 | 19 December 2026 | [`weights/mondrian.bin`](weights/mondrian.bin), 8-bit, 15 MB | every station using Mondrian 1, library versions 0.1 and 0.2 included |
+| Mondrian 1 | 1.0 | 19 December 2026 | [`weights/mondrian.bin`](weights/mondrian.bin), 8-bit, 15 MB | every station using Mondrian 1 |
+| Mondrian 1 | Lite 1.0 | 23 December 2026 | [`weights/mondrian_lite.bin`](weights/mondrian_lite.bin), 8-bit, 3.2 MB | every station using Mondrian 1 |
 
 Stations can talk to each other when the signal number is the same:
 
@@ -243,7 +307,11 @@ model and work together:
 ```
 0ed4159a40a8af90926457c9a92584faaeaee7702bd1ce63cf22bf018a75a9aa  weights 1.0, 8-bit
 05c24e77fc6c6387edae8264cf96dda573c697de44692781614b17af99c7767c  weights 1.0, 32-bit
+95e4e54751f27fcf18aa503e65290fa2214d3f05c44efb21058c925de6a4fefc  weights Lite 1.0, 8-bit
 ```
+
+The Lite file needs the library from 23 December 2026 or later; an older copy refuses to
+load it. On the air, old and new stations work together.
 
 Mondrian is still young: the signal and the weights may change, and any change that
 breaks compatibility gets a new signal number.
@@ -277,8 +345,9 @@ slow data, stations heard) can be docked, tabbed and rearranged. See
 | `app/` | the desktop app: Dear ImGui (docking branch) on GLFW and OpenGL, audio through miniaudio |
 | `CMakeLists.txt`, `cmake/` | the build, and its tests |
 | `weights/mondrian.bin` | the trained networks, 8-bit (15 MB); the 32-bit original is with the [release](https://github.com/ibelinp/mondrian-vocoder/releases/latest) |
+| `weights/mondrian_lite.bin` | the smaller networks of Mondrian Lite, 8-bit (3.2 MB) |
 | `example/` | a speech file to try |
-| `docs/` | the documentation: [start here](docs/README.md) |
+| `docs/` | the documentation: [start here](docs/README.md), and listening samples |
 | `mondrian/` | the radio signal and its receiver in Python (NumPy and PyTorch), as a reference; the speech networks are only in the C |
 | `examples/` | using the library from C and from Python |
 | `tools/` | `latency.py` measures the delay of the C library |
@@ -398,5 +467,5 @@ carrier of constant strength instead of 47 carriers. [Hear Escher](https://ibeli
 ## License
 
 The code and the weights are MIT, see [LICENSE](LICENSE). The voice recordings in
-`example` and `c/testdata` are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
-who made them and what was changed is in [example](example/README.md).
+`example`, `c/testdata`, `c/testdata_lite` and `docs/audio` are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
+who made them and what was changed is in [example](example/README.md) and [docs/audio](docs/audio/README.md).

@@ -95,7 +95,10 @@ test_mondrian WEIGHTS TESTVEC_DIR
 
 ```sh
 test_mondrian weights/mondrian.bin c/testdata
+test_mondrian weights/mondrian_lite.bin c/testdata_lite
 ```
+
+The first prints, for example:
 
 ```
 encoder   match  105.7 dB   11.8x real time
@@ -104,7 +107,7 @@ transmit  match  105.8 dB   (19850 samples, reference 19466)
 PASS
 ```
 
-It runs the encoder, the decoder and the transmitter on 2.4 s of speech. It compares each
+It runs the encoder, the decoder and the transmitter on 2.4 s of speech (9.6 s for Mondrian Lite). It compares each
 with what the Python original produced from the same input, as a signal-to-error ratio.
 
 - **Pass thresholds:** encoder 60 dB; decoder 40 dB overall, with a median of 60 and a
@@ -114,9 +117,10 @@ with what the Python original produced from the same input, as a signal-to-error
 - **Speed:** "× real time" is how many times faster than real time each part ran, on one
   core, for the whole clip at once.
 
-`ctest` runs it as `reference_vectors`.
+Each weights file has its own reference folder. `ctest` runs them as `reference_vectors` and
+`reference_vectors_lite`.
 
-| File in `c/testdata` | |
+| File in `c/testdata` and `c/testdata_lite` | |
 |---|---|
 | `speech.f32` | the input speech: 16 kHz, raw 32-bit float |
 | `enc_out.f32` | the encoder's output for it |

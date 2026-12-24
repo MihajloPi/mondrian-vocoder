@@ -189,7 +189,8 @@ static void block_step(block_t *b, float *x, float *scratch) {
 /* ----------------------------------------------------------------- state */
 struct mondrian {
     float *weights;
-    int edim, en1, en2, ddim, dn1, dn2, mult;
+    int edim, en1, en2, ddim, ddim2, dn1, dn2, mult;   /* ddim at 33 frames/s, ddim2 at 100 */
+    int big;                   /* the largest width */
     fft_t f160, f640;
     float win[AWIN];
     float *scratch;
@@ -250,7 +251,7 @@ static void enc_reset(mondrian_t *m) {
 void mondrian_encode_frame(mondrian_t *m, const float *speech, float *sym) {
     int d = m->edim;
     cpx tin[AWIN], tout[AWIN];
-    float *x = m->scratch + 3 * (size_t)m->ddim * (m->mult + 2);
+    float *x = m->scratch + 3 * (size_t)m->big * (m->mult + 2);
     for (int h = 0; h < RATIO; h++) {
         memmove(m->abuf, m->abuf + HOP, sizeof(float) * (AWIN - HOP));
         memcpy(m->abuf + AWIN - HOP, speech + h * HOP, sizeof(float) * HOP);
@@ -335,13 +336,13 @@ static void dec_reset(mondrian_t *m) {
     memset(m->ola, 0, sizeof m->ola);
     m->d_skip = AWIN / HOP - 1;
     for (int i = 0; i < m->dn1; i++) memset(m->db1[i].hist, 0, sizeof(float) * DWK * m->ddim);
-    for (int i = 0; i < m->dn2; i++) memset(m->db2[i].hist, 0, sizeof(float) * DWK * m->ddim);
+    for (int i = 0; i < m->dn2; i++) memset(m->db2[i].hist, 0, sizeof(float) * DWK * m->ddim2);
 }
 
 int mondrian_decode_frame(mondrian_t *m, const float *sym, const float *csi, float *out) {
-    int d = m->ddim, nout = 0;
-    float *x = m->scratch + 3 * (size_t)d * (m->mult + 2);
-    float *lat = x + d, *o = lat + d;
+    int d = m->ddim, d2 = m->ddim2, nout = 0;
+    float *x = m->scratch + 3 * (size_t)m->big * (m->mult + 2);
+    float *lat = x + m->big, *o = lat + m->big;
     cpx spec[AWIN], tm[AWIN];
     memmove(m->dhist[0], m->dhist[1], sizeof(float) * 2 * 3 * NV);
     memcpy(m->dhist[2], sym, sizeof(float) * 2 * NV);
@@ -350,16 +351,16 @@ int mondrian_decode_frame(mondrian_t *m, const float *sym, const float *csi, flo
         matvec(m->d_inp + (size_t)t * d * 3 * NV, t == 0 ? m->d_inpb : NULL, m->dhist[t], lat, d, 3 * NV);
     for (int i = 0; i < m->dn1; i++) block_step(&m->db1[i], lat, m->scratch);
     for (int h = 0; h < RATIO; h++) {
-        matvec(m->d_up + (size_t)h * d * d, m->d_upb, lat, x, d, d);
+        matvec(m->d_up + (size_t)h * d2 * d, m->d_upb, lat, x, d2, d);
         for (int i = 0; i < m->dn2; i++) block_step(&m->db2[i], x, m->scratch);
-        layernorm(m->d_nw, m->d_nb, x, m->scratch, d);
-        matvec(m->d_out, m->d_outb, m->scratch, o, 2 * NBIN, d);
+        layernorm(m->d_nw, m->d_nb, x, m->scratch, d2);
+        matvec(m->d_out, m->d_outb, m->scratch, o, 2 * NBIN, d2);
         /* Voiced frame (weight file version 3): harmonics from the source,
          * and the first head keeps its magnitudes but gets random phases, so
          * it adds noise only. Unvoiced: the first head alone. */
         float vs = 0;
         int voiced = 0;
-        if (m->harm) { matvec(m->d_voi, m->d_voib, m->scratch, &vs, 1, d); voiced = vs > 0; }
+        if (m->harm) { matvec(m->d_voi, m->d_voib, m->scratch, &vs, 1, d2); voiced = vs > 0; }
         for (int k = 0; k < NBIN; k++) {
             float mag = expf(o[k] > 7.0f ? 7.0f : o[k]) - 1e-2f, ph = o[NBIN + k];
             if (voiced && m->rng) {
@@ -372,10 +373,10 @@ int mondrian_decode_frame(mondrian_t *m, const float *sym, const float *csi, flo
         if (m->harm) {
             cpx E[AWIN];
             float *q = m->hq;
-            matvec(m->d_pit, m->d_pitb, m->scratch, q + 2 * NBIN, PBINS, d);
+            matvec(m->d_pit, m->d_pitb, m->scratch, q + 2 * NBIN, PBINS, d2);
             source_step(m, pitch_of(q + 2 * NBIN), E);       /* always: keeps the phase running */
             if (voiced) {
-                matvec(m->d_hout, m->d_houtb, m->scratch, q, 2 * NBIN, d);
+                matvec(m->d_hout, m->d_houtb, m->scratch, q, 2 * NBIN, d2);
                 for (int k = 0; k < NBIN; k++) {
                     float g = expf(q[k] > 7.0f ? 7.0f : q[k]) - 1e-2f;
                     float gr = g * cosf(q[NBIN + k]), gi = g * sinf(q[NBIN + k]);
@@ -643,7 +644,8 @@ int mondrian_tx_end(mondrian_t *m, float *out) {
 /* ------------------------------------------------------------- open/close */
 /* Version 4 of the weights file: the same numbers as version 3, but as tables of
  * rows, columns and bits (int32). 32 bits: floats. 8 bits: one float scale per
- * row, then the rows as signed bytes. */
+ * row, then the rows as signed bytes. Version 5 (Mondrian Lite): the same with
+ * one more number in the header, the decoder's width at 100 frames/s. */
 static int read_tables(FILE *f, float *w, size_t n) {
     while (n) {
         int32_t t[3];
@@ -666,27 +668,31 @@ static int read_tables(FILE *f, float *w, size_t n) {
 mondrian_t *mondrian_open(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
-    int32_t hdr[9];
-    if (fread(hdr, 4, 9, f) != 9 || memcmp(hdr, "MDRN", 4) || hdr[1] < 2 || hdr[1] > 4) { fclose(f); return NULL; }
+    int32_t hdr[9], d2 = 0;
+    if (fread(hdr, 4, 9, f) != 9 || memcmp(hdr, "MDRN", 4) || hdr[1] < 2 || hdr[1] > 5 || (hdr[1] == 5 && (fread(&d2, 4, 1, f) != 1 || d2 < 1))) { fclose(f); return NULL; }
     mondrian_t *m = calloc(1, sizeof *m);
     m->edim = hdr[2]; m->en1 = hdr[3]; m->en2 = hdr[4];
     m->ddim = hdr[5]; m->dn1 = hdr[6]; m->dn2 = hdr[7]; m->mult = hdr[8];
+    m->ddim2 = d2 ? d2 : m->ddim;
     m->harm = hdr[1] >= 3;
+    m->big = m->edim > m->ddim ? m->edim : m->ddim;
+    if (m->ddim2 > m->big) m->big = m->ddim2;
     size_t eb = (size_t)m->edim * (DWK + 5) + 2 * (size_t)m->edim * m->edim * m->mult + (size_t)m->edim * m->mult;
     size_t db = (size_t)m->ddim * (DWK + 5) + 2 * (size_t)m->ddim * m->ddim * m->mult + (size_t)m->ddim * m->mult;
+    size_t db2 = (size_t)m->ddim2 * (DWK + 5) + 2 * (size_t)m->ddim2 * m->ddim2 * m->mult + (size_t)m->ddim2 * m->mult;
     size_t n = (size_t)3 * m->edim * NFEAT + m->edim + (size_t)(m->en1 + m->en2) * eb
              + (size_t)3 * m->edim * m->edim + m->edim + 2 * (size_t)m->edim + (size_t)2 * NV * m->edim + 2 * NV
-             + (size_t)3 * m->ddim * 3 * NV + m->ddim + (size_t)(m->dn1 + m->dn2) * db
-             + (size_t)3 * m->ddim * m->ddim + m->ddim + 2 * (size_t)m->ddim + (size_t)2 * NBIN * m->ddim + 2 * NBIN
-             + (m->harm ? (size_t)(PBINS + 2 * NBIN + 1) * (m->ddim + 1) : 0)
+             + (size_t)3 * m->ddim * 3 * NV + m->ddim + (size_t)m->dn1 * db + (size_t)m->dn2 * db2
+             + (size_t)3 * m->ddim2 * m->ddim + m->ddim2 + 2 * (size_t)m->ddim2 + (size_t)2 * NBIN * m->ddim2 + 2 * NBIN
+             + (m->harm ? (size_t)(PBINS + 2 * NBIN + 1) * (m->ddim2 + 1) : 0)
              + (size_t)NBANK * NC * NC * 2;
     m->weights = malloc(n * sizeof(float));
-    if (!m->weights || !(hdr[1] == 4 ? read_tables(f, m->weights, n) : fread(m->weights, sizeof(float), n, f) == n)) {
+    if (!m->weights || !(hdr[1] >= 4 ? read_tables(f, m->weights, n) : fread(m->weights, sizeof(float), n, f) == n)) {
         fclose(f); free(m->weights); free(m); return NULL;
     }
     fclose(f);
     const float *p = m->weights;
-    int e = m->edim, d = m->ddim;
+    int e = m->edim, d = m->ddim, dd = m->ddim2;
     m->e_inp = take(&p, (size_t)3 * e * NFEAT); m->e_inpb = take(&p, e);
     m->eb1 = calloc((size_t)m->en1, sizeof(block_t));
     for (int i = 0; i < m->en1; i++) block_init(&m->eb1[i], &p, e, m->mult);
@@ -698,20 +704,19 @@ mondrian_t *mondrian_open(const char *path) {
     m->d_inp = take(&p, (size_t)3 * d * 3 * NV); m->d_inpb = take(&p, d);
     m->db1 = calloc((size_t)m->dn1, sizeof(block_t));
     for (int i = 0; i < m->dn1; i++) block_init(&m->db1[i], &p, d, m->mult);
-    m->d_up = take(&p, (size_t)3 * d * d); m->d_upb = take(&p, d);
+    m->d_up = take(&p, (size_t)3 * dd * d); m->d_upb = take(&p, dd);
     m->db2 = calloc((size_t)m->dn2, sizeof(block_t));
-    for (int i = 0; i < m->dn2; i++) block_init(&m->db2[i], &p, d, m->mult);
-    m->d_nw = take(&p, d); m->d_nb = take(&p, d);
-    m->d_out = take(&p, (size_t)2 * NBIN * d); m->d_outb = take(&p, 2 * NBIN);
+    for (int i = 0; i < m->dn2; i++) block_init(&m->db2[i], &p, dd, m->mult);
+    m->d_nw = take(&p, dd); m->d_nb = take(&p, dd);
+    m->d_out = take(&p, (size_t)2 * NBIN * dd); m->d_outb = take(&p, 2 * NBIN);
     if (m->harm) {
-        m->d_pit = take(&p, (size_t)PBINS * d); m->d_pitb = take(&p, PBINS);
-        m->d_hout = take(&p, (size_t)2 * NBIN * d); m->d_houtb = take(&p, 2 * NBIN);
-        m->d_voi = take(&p, d); m->d_voib = take(&p, 1);
+        m->d_pit = take(&p, (size_t)PBINS * dd); m->d_pitb = take(&p, PBINS);
+        m->d_hout = take(&p, (size_t)2 * NBIN * dd); m->d_houtb = take(&p, 2 * NBIN);
+        m->d_voi = take(&p, dd); m->d_voib = take(&p, 1);
     }
     m->hq = calloc(2 * NBIN + PBINS, sizeof(float));
     m->bank = take(&p, (size_t)NBANK * NC * NC * 2);
-    int big = d > e ? d : e;
-    m->scratch = calloc((size_t)3 * big * (m->mult + 2) + 3 * (size_t)big + 2 * NBIN, sizeof(float));
+    m->scratch = calloc((size_t)3 * m->big * (m->mult + 2) + 3 * (size_t)m->big + 2 * NBIN, sizeof(float));
     m->e3 = calloc((size_t)3 * e, sizeof(float));
     fft_init(&m->f160, NFFT);
     fft_init(&m->f640, AWIN);

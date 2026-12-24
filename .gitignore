@@ -9,3 +9,8 @@ CMakeUserPresets.json
 data/
 runs/
 *.pt
+c/mondrian
+c/test_mondrian
+c/latency_test
+c/lock_test
+c/rekey_test
