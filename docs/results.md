@@ -187,6 +187,62 @@ and 4 ms. This test stops at -2 dB; the one above goes lower, where RADE V2 does
 | mpd10 | 1.84 | 1.38 | 1.07 |
 | **PAPR, dB (99.9%)** | 3.03 | 3.19 | 3.07 |
 
+## Mondrian Lite
+
+![Speech quality over signal strength for each pairing](lite/pesq.png)
+
+Mondrian Lite (`weights/mondrian_lite.bin`) at either end. Mean PESQ of 10 voices (six ham voices
+and four kept out of training), narrowband / wideband, the 8-bit weights in the C library, over the
+simulated channel in `src/chansim.c`. SNR is in 3 kHz. The columns say which weights the transmitter
+and the receiver used. These runs use their own channel draws, so they differ a little from the
+tables above.
+
+### Noise only
+
+| SNR, dB | Mondrian → Mondrian | Lite → Mondrian | Mondrian → Lite | Lite → Lite |
+|---|---|---|---|---|
+| -6 | 1.36 / 1.16 | 1.38 / 1.16 | 1.35 / 1.15 | 1.35 / 1.15 |
+| -4 | 1.97 / 1.38 | 2.00 / 1.39 | 1.95 / 1.36 | 1.96 / 1.35 |
+| -2 | 2.24 / 1.56 | 2.27 / 1.59 | 2.20 / 1.53 | 2.20 / 1.52 |
+| 0 | 2.48 / 1.72 | 2.48 / 1.72 | 2.38 / 1.65 | 2.42 / 1.66 |
+| 2 | 2.65 / 1.86 | 2.68 / 1.85 | 2.55 / 1.77 | 2.59 / 1.79 |
+| 5 | 2.84 / 2.00 | 2.85 / 2.03 | 2.72 / 1.89 | 2.73 / 1.89 |
+| 10 | 2.99 / 2.13 | 2.99 / 2.15 | 2.90 / 2.00 | 2.89 / 2.01 |
+| 15 | 3.07 / 2.24 | 3.10 / 2.23 | 2.92 / 2.08 | 2.93 / 2.09 |
+| 20 | 3.03 / 2.27 | 3.09 / 2.22 | 2.97 / 2.10 | 2.95 / 2.11 |
+
+### Moderate fading: 1 Hz, two paths 2 ms apart
+
+| SNR, dB | Mondrian → Mondrian | Lite → Mondrian | Mondrian → Lite | Lite → Lite |
+|---|---|---|---|---|
+| -6 | 1.10 / 1.06 | 1.09 / 1.06 | 1.09 / 1.06 | 1.10 / 1.06 |
+| -4 | 1.24 / 1.10 | 1.27 / 1.11 | 1.23 / 1.11 | 1.23 / 1.10 |
+| -2 | 1.51 / 1.22 | 1.51 / 1.21 | 1.52 / 1.21 | 1.49 / 1.22 |
+| 0 | 1.92 / 1.38 | 1.93 / 1.39 | 1.87 / 1.36 | 1.87 / 1.36 |
+| 2 | 2.22 / 1.53 | 2.21 / 1.54 | 2.14 / 1.48 | 2.14 / 1.48 |
+| 5 | 2.50 / 1.71 | 2.53 / 1.74 | 2.44 / 1.66 | 2.44 / 1.68 |
+| 10 | 2.81 / 1.95 | 2.82 / 1.95 | 2.70 / 1.86 | 2.72 / 1.87 |
+| 15 | 2.92 / 2.06 | 2.93 / 2.09 | 2.82 / 1.97 | 2.81 / 2.00 |
+| 20 | 2.98 / 2.16 | 2.96 / 2.15 | 2.85 / 2.01 | 2.88 / 2.02 |
+
+### Fast fading: 2 Hz, two paths 4 ms apart
+
+| SNR, dB | Mondrian → Mondrian | Lite → Mondrian | Mondrian → Lite | Lite → Lite |
+|---|---|---|---|---|
+| -6 | 1.08 / 1.05 | 1.08 / 1.06 | 1.07 / 1.03 | 1.09 / 1.05 |
+| -4 | 1.23 / 1.10 | 1.23 / 1.10 | 1.24 / 1.10 | 1.22 / 1.09 |
+| -2 | 1.49 / 1.19 | 1.50 / 1.20 | 1.47 / 1.18 | 1.50 / 1.19 |
+| 0 | 1.71 / 1.29 | 1.75 / 1.28 | 1.68 / 1.26 | 1.70 / 1.28 |
+| 2 | 1.99 / 1.42 | 2.04 / 1.46 | 1.91 / 1.38 | 2.01 / 1.41 |
+| 5 | 2.42 / 1.70 | 2.39 / 1.70 | 2.32 / 1.60 | 2.35 / 1.62 |
+| 10 | 2.70 / 1.90 | 2.68 / 1.88 | 2.58 / 1.77 | 2.57 / 1.77 |
+| 15 | 2.79 / 1.97 | 2.81 / 1.98 | 2.69 / 1.85 | 2.70 / 1.85 |
+| 20 | 2.87 / 2.06 | 2.85 / 2.02 | 2.73 / 1.88 | 2.75 / 1.88 |
+
+Every pairing locked and read the callsign as often as Mondrian at both ends (12 clips, 5 conditions). Lite has been tested on the air and sounds great; its speed has not been
+measured on any processor
+but an Apple M5 Max.
+
 ## Not done yet
 
 - Measurements on the air.

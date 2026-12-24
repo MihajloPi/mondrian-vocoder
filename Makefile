@@ -25,5 +25,6 @@ $(B)/rekey_test: tests/rekey_test.c $(LIB) $(SIM)
 	$(CC) $(CFLAGS) -Iinclude -o $@ tests/rekey_test.c src/mondrian.c src/chansim.c -lm
 check: $(B)/test_mondrian
 	$(B)/test_mondrian weights/mondrian.bin tests/testdata
+	$(B)/test_mondrian weights/mondrian_lite.bin tests/testdata_lite
 clean:
 	rm -f $(B)/mondrian $(B)/test_mondrian $(B)/latency_test $(B)/lock_test $(B)/rekey_test

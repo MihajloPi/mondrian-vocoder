@@ -52,6 +52,9 @@ typedef struct {
   float* metric;       /* 2 x kPeriod */
 
   int sync, lost, frame, have_prev;
+  float pilot;      /* latest pilot alone: signal over noise, linear */
+  float usual, vol; /* see RxGate() */
+  int gone, silent, mute;
   long fstart; /* absolute index where the current frame starts */
   long last_search;
   int searches;
@@ -263,6 +266,9 @@ static void RxCommit(Receiver* r, long fstart, double fo) {
   r->far = 0;
   r->s2 = 0;
   r->sig = 0;
+  r->usual = 0;
+  r->vol = 1;
+  r->gone = r->silent = r->mute = 0;
   memset(r->prof, 0, sizeof r->prof);
   memset(r->prof2, 0, sizeof r->prof2);
   r->bad_n = 0;
@@ -428,6 +434,7 @@ static void RxPilot(Mondrian* m, Receiver* r, long s, int root, Cpx* h_est,
   }
   float s2 = res / kNc / (1.0f - tr / kNc);
   sig /= kNc;
+  r->pilot = (sig - s2) / (s2 + 1e-20f);
   if (r->s2 <= 0) {
     r->s2 = s2;
     r->sig = sig;
@@ -525,6 +532,40 @@ static void RxCpCorr(Receiver* r, long s, double* cr, double* ci) {
   *ci = ai * cos(w) - ar * sin(w);
 }
 
+/* A transmission normally ends with a marker. If that is lost, the lock is kept
+ * for a while, as the signal may only be fading, and the decoder would turn the
+ * noise into voice-like sound. So the sound is turned off when the pilots are
+ * gone. `now` is one pilot's signal over noise: without a signal it stays under
+ * kPilotNone 19 times in 20. A signal that was strong is believed gone at once,
+ * others after two pilots, a weak one after three. Returns 1 when it has been
+ * gone long enough to give up the lock. */
+static const float kPilotNone = 0.3f;
+static const float kPilotSure = 0.6f;
+static const float kPilotStrong = 30.0f; /* about 14 dB SNR */
+static const float kPilotWeak = 4.0f;    /* about 5 dB */
+enum { kSilentFrames = 16 };             /* 1.9 s */
+static int RxGate(Receiver* r, float now, float* out, int n) {
+  if (now < kPilotNone) {
+    r->gone++;
+    r->silent++;
+  } else {
+    if (!r->mute || now > kPilotSure) {
+      r->gone = 0;
+      r->silent = 0;
+      r->mute = 0;
+    }
+    r->usual += 0.15f * (now - r->usual);
+  }
+  if (r->gone >= (r->usual > kPilotStrong ? 1 : r->usual > kPilotWeak ? 2 : 3))
+    r->mute = 1;
+  const float to = r->mute ? 0.0f : 1.0f, by = 1.0f / 160; /* over 10 ms */
+  for (int i = 0; i < n; i++) {
+    r->vol = r->vol < to ? fminf(r->vol + by, to) : fmaxf(r->vol - by, to);
+    out[i] *= r->vol;
+  }
+  return r->silent >= kSilentFrames;
+}
+
 /* Process one frame (pilot, 4 data symbols, next pilot). Returns speech
  * samples. */
 static int RxFrame(Mondrian* m, Receiver* r, float* out) {
@@ -558,6 +599,7 @@ static int RxFrame(Mondrian* m, Receiver* r, float* out) {
     return 0;
   }
   RxPilot(m, r, r->fstart + kFrame, root ^ 1, h_n, h_b);
+  const float now = r->pilot;
   float rr = 0, ri = 0;
   for (int k = 0; k < kNc; k++) { /* common rotation between the pilots */
     rr += h_n[k].re * r->h_prev[k].re + h_n[k].im * r->h_prev[k].im;
@@ -594,6 +636,7 @@ static int RxFrame(Mondrian* m, Receiver* r, float* out) {
     }
     nout += MondrianDecodeFrame(m, sym, csi, out + nout);
   }
+  const int over = RxGate(r, now, out, nout);
   for (int k = 0; k < kNc; k++)
     r->car_snr[k] =
         10.0f *
@@ -701,7 +744,7 @@ static int RxFrame(Mondrian* m, Receiver* r, float* out) {
     }
   }
   r->lost = snr_db < -7.0f ? r->lost + 1 : 0;
-  if (r->lost > kLostFrames) {
+  if (r->lost > kLostFrames || over) {
     r->sync = 0;
     r->last_search = r->base + r->len;
     r->fresh = r->fstart;

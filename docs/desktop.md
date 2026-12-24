@@ -39,6 +39,10 @@ The program looks for `mondrian.bin` next to itself, then inside the macOS bundl
 `../share/mondrian`, then in this repository. `--weights PATH` and Settings > Model override
 that search.
 
+To use Mondrian Lite, give the path of `weights/mondrian_lite.bin` in either place. It needs
+about a quarter of the computing and works with stations that use the full model. The
+packages contain only `mondrian.bin`.
+
 ## Simulator mode
 
 Your voice goes through the transmitter, a two-path HF channel and the receiver, and you hear
